@@ -2053,7 +2053,7 @@ function downloadTopXLSX(perKategori){
     const sheet=(list,judul)=>{
       const info=[[judul],['Periode: '+label+' · '+urut+(cari?' · cari "'+cari+'"':'')+' · diunduh '+new Date().toLocaleString('id-ID')],[]];
       const data=baris(list), tot=['','TOTAL','','',data.reduce((a,r)=>a+r[4],0),data.reduce((a,r)=>a+r[5],0),...TAHUN_TOP.map((_,j)=>data.reduce((a,r)=>a+r[6+j],0))];
-      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [9,10,11].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0)))
+      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [8,9,10].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0)))
       const ws=XLSX.utils.aoa_to_sheet([...info,head,...data,[],tot]);
       const r0=info.length, r1=r0+data.length;
       ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:r0,c:0},e:{r:r1,c:head.length-1}})};
