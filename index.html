@@ -248,6 +248,8 @@
           <option value="toko_asc">Stok Toko: paling sedikit dulu</option>
           <option value="gudang_asc">Stok Gudang: paling sedikit dulu</option>
         </select>
+        <button onclick="downloadTopXLSX()" title="Unduh tabel ini sesuai filter, urutan & periode yang dipilih" style="padding:6px 12px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
+        <button onclick="downloadTopXLSX(true)" title="Satu file, satu sheet per kategori (urutan & periode sama)" style="padding:6px 12px;background:#fff;color:#166534;border:1.5px solid #166534;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel per kategori</button>
       </div>
     </div>
     <div class="table-wrap"><table>
@@ -1508,9 +1510,11 @@ function renderTopProduk(fidx){
   let show = mTahun ? [...prodList].sort((a,b)=>((lakuTahun(a)[mTahun[2]]||0)-(lakuTahun(b)[mTahun[2]]||0))*(mTahun[1]?1:-1) || b.qty-a.qty)
     : urutStok ? [...prodList].sort((a,b)=>{const A=stk(a),B=stk(b); if(!A&&!B) return b.qty-a.qty; if(!A) return 1; if(!B) return -1; return (urutStok[0](A)-urutStok[0](B))*urutStok[1] || b.qty-a.qty})
     : [...prodList].sort((a,b)=>(b[sortBy]||0)-(a[sortBy]||0));
+  window._TOP_SEMUA_URUT=show;   // urutan sebelum filter kategori/cari — dipakai Excel per kategori
   if(catFilter!=='all') show = show.filter(p=>p.kategori===catFilter);
   if(cari) show = show.filter(p=>(p.produk+' '+(p.varian||'')).toUpperCase().includes(cari));
   const jd=document.getElementById('topJudul'); if(jd) jd.textContent=`📋 ${semua?'Semua':'Top 50'} Produk${catFilter!=='all'?' · '+catFilter:''} — ${show.length} barang · ${show.reduce((t,p)=>t+p.qty,0).toLocaleString('id-ID')} pcs terjual`;
+  window._TOP_TAMPIL=semua?show:show.slice(0,50);
   const tb = document.getElementById('tbTop');
   if(tb) tb.innerHTML = (semua?show:show.slice(0,50)).map((p,i)=>`<tr><td class="tc">${i+1}</td>${fotoSel(p.produk,p.varian)}<td>${/^custom$/i.test(String(p.produk).trim())&&typeof cuBukaDariTop==='function'&&_peranAnalitik==='admin'?`<a href="#" onclick="cuBukaDariTop();return false" style="color:var(--g);font-weight:700;text-decoration:underline" title="Lihat rincian barang custom (nama diketik kasir) periode ini">${p.produk} 🧵 lihat rincian →</a>`:`<strong>${p.produk}</strong>`}</td><td>${p.varian}</td><td><span class="badge-blue" style="font-size:.68rem">${p.kategori.replace('PERLENGKAPAN ','')}</span></td><td class="tr">${fmtRp(p.omzet)}</td><td class="tr" style="font-weight:600">${p.qty.toLocaleString('id-ID')}</td>${TAHUN_TOP.map(y=>`<td class="tr" style="${(lakuTahun(p)[y]||0)?'':'color:#cbd5e1'}">${(lakuTahun(p)[y]||0).toLocaleString('id-ID')}</td>`).join('')}<td class="tr">${fmtRp(p.profit)}</td><td>${mBar(p.margin)}</td>${selStok(p)}</tr>`).join('');
   if(tb&&typeof fotoIsi==='function') fotoIsi(tb);
@@ -2034,6 +2038,49 @@ function downloadStokXLSX(){
 }
 
 // Excel Inventori: semua produk sesuai filter (cari, kategori, toko/gudang) + ringkasan per kategori
+// Excel tabel Semua/Top Produk — sama dengan yang tampil: periode, kategori, cari, urutan, jumlah (50/semua)
+function downloadTopXLSX(perKategori){
+  const doExport=()=>{
+    const AKT='_("Rp"* #,##0_);_("Rp"* (#,##0);_("Rp"* "-"_);_(@_)';
+    const periode=document.querySelector('.pbtn.active:not(.yoy-p)')?.textContent.trim()||'';
+    const bln=document.getElementById('bulanPicker')?.value||'';
+    const label=(bln?bln:periode&&periode!=='Semua'?periode:'Semua periode')+(_OUTLET?' · outlet':'');
+    const urut=document.getElementById('topSortFilter')?.selectedOptions?.[0]?.textContent||'';
+    const cari=(document.getElementById('topCari')?.value||'').trim();
+    const head=['No','Produk','Varian','Kategori','Total Omzet','Total Qty',...TAHUN_TOP.map(y=>'Laku '+y),'Total Profit','Margin %','Stok Toko','Stok Gudang','Total Stok'];
+    const baris=list=>list.map((p,i)=>{ const sk=p.skus||[], t=sk.length?sk.reduce((a,k)=>a+(+STOK_TOKO[k]||0),0):null, g=sk.length?sk.reduce((a,k)=>a+(+STOK_GUDANG[k]||0),0):null
+      return [i+1,p.produk,p.varian||'',p.kategori||'',Math.round(p.omzet),p.qty,...TAHUN_TOP.map(y=>lakuTahun(p)[y]||0),Math.round(p.profit),Math.round(p.margin*10)/10,t,g,t==null?null:t+g] });
+    const sheet=(list,judul)=>{
+      const info=[[judul],['Periode: '+label+' · '+urut+(cari?' · cari "'+cari+'"':'')+' · diunduh '+new Date().toLocaleString('id-ID')],[]];
+      const data=baris(list), tot=['','TOTAL','','',data.reduce((a,r)=>a+r[4],0),data.reduce((a,r)=>a+r[5],0),...TAHUN_TOP.map((_,j)=>data.reduce((a,r)=>a+r[6+j],0))];
+      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [9,10,11].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0)))
+      const ws=XLSX.utils.aoa_to_sheet([...info,head,...data,[],tot]);
+      const r0=info.length, r1=r0+data.length;
+      ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:r0,c:0},e:{r:r1,c:head.length-1}})};
+      ws['!cols']=head.map((h,i)=>({wch:i===1?42:i===0?5:i===2?14:i===3?24:13}));
+      for(let R=r0+1;R<=r1+2;R++) [4,6+nT].forEach(C=>{ const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&c.t==='n') c.z=AKT; });
+      for(let R=r0+1;R<=r1+2;R++){ const c=ws[XLSX.utils.encode_cell({r:R,c:7+nT})]; if(c&&c.t==='n') c.z='0.0"%"'; }
+      return ws;
+    };
+    const wb=XLSX.utils.book_new(), namaSheet=new Set();
+    const nmSheet=k=>{ let n=String(k||'Tanpa kategori').replace(/[\\/?*\[\]:]/g,' ').replace(/^PERLENGKAPAN /,'').slice(0,31).trim()||'Sheet'; let x=n,i=2; while(namaSheet.has(x)) x=n.slice(0,28)+' '+(i++); namaSheet.add(x); return x };
+    if(perKategori){
+      let semua=window._TOP_SEMUA_URUT||[]; if(cari) semua=semua.filter(p=>(p.produk+' '+(p.varian||'')).toUpperCase().includes(cari.toUpperCase()));
+      const kat=[...new Set(semua.map(p=>p.kategori||''))].sort();
+      if(!semua.length){ alert('Tidak ada produk'); return; }
+      XLSX.utils.book_append_sheet(wb,sheet(semua,'Semua kategori — '+semua.length+' barang'),'Semua');
+      kat.forEach(k=>{ const l=semua.filter(p=>(p.kategori||'')===k); XLSX.utils.book_append_sheet(wb,sheet(l,(k||'Tanpa kategori')+' — '+l.length+' barang'),nmSheet(k)) });
+      XLSX.writeFile(wb,`Produk_per_Kategori_${label.replace(/[^\w-]+/g,'_')}.xlsx`);
+    } else {
+      const list=window._TOP_TAMPIL||[]; if(!list.length){ alert('Tidak ada produk sesuai filter'); return; }
+      const kat=document.getElementById('topKatFilter')?.value||'';
+      XLSX.utils.book_append_sheet(wb,sheet(list,document.getElementById('topJudul')?.textContent.replace(/^📋\s*/,'')||'Produk'),nmSheet(kat||'Produk'));
+      XLSX.writeFile(wb,`Produk_${(kat||'Semua').replace(/[^\w-]+/g,'_')}_${label.replace(/[^\w-]+/g,'_')}.xlsx`);
+    }
+  };
+  if(typeof XLSX!=='undefined'){ doExport(); return; }
+  const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=doExport; document.head.appendChild(s);
+}
 function downloadInvXLSX(){
   const doExport=()=>{
     const items=currentInvItems.length?currentInvItems:[];
