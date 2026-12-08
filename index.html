@@ -1830,22 +1830,35 @@ function updateTotalBudget(){
 function stokKey(sku){ return 'final_order_'+sku; }
 // Final Order disimpan di cloud (settings/final_order) supaya sama di semua perangkat; localStorage sebagai cadangan
 let FINAL_CLOUD=null, _finalAntre={}, _finalT=null;
+// Tanda status Final Order (pojok kanan bawah): menyimpan… / ✓ tersimpan / ⚠ belum terkirim (dicoba ulang otomatis)
+function tandaFinal(st,teks){
+  let el=document.getElementById('finalStatus');
+  if(!el){ el=document.createElement('div'); el.id='finalStatus'; el.style.cssText='position:fixed;right:14px;bottom:14px;z-index:9999;padding:8px 14px;border-radius:999px;font-size:.8rem;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);transition:opacity .3s'; document.body.appendChild(el); }
+  const w={proses:['#fef9c3','#854d0e'],ok:['#dcfce7','#166534'],gagal:['#fee2e2','#b91c1c']}[st];
+  el.style.background=w[0]; el.style.color=w[1]; el.textContent=teks; el.style.opacity='1';
+  clearTimeout(el._t); if(st==='ok') el._t=setTimeout(()=>{ el.style.opacity='0' },2500);
+}
 function saveFinal(sku,val){
   try{ localStorage.setItem(stokKey(sku), val); }catch(e){}
   if(FINAL_CLOUD) FINAL_CLOUD[sku]=val;
   _finalAntre[sku]=val; clearTimeout(_finalT); _finalT=setTimeout(kirimFinalCloud,800);
+  tandaFinal('proses','⏳ Menyimpan Final Order…');
 }
+window.addEventListener('beforeunload',e=>{ if(Object.keys(_finalAntre||{}).length){ e.preventDefault(); e.returnValue=''; } });
 function getFinal(sku){ if(FINAL_CLOUD&&sku in FINAL_CLOUD) return FINAL_CLOUD[sku]||''; try{ return localStorage.getItem(stokKey(sku))||''; }catch(e){ return ''; } }
 async function kirimFinalCloud(){
   const antre=_finalAntre; _finalAntre={};
-  if(!_app||!Object.keys(antre).length) return;
+  if(!Object.keys(antre).length) return;
+  if(!_app){ Object.assign(_finalAntre,antre); tandaFinal('gagal','⚠ Belum login — Final Order hanya tersimpan di perangkat ini'); return; }
   try{
     await _fbReady; const db=_app.firestore(), FV=firebase.firestore.FieldValue, args=[];
     Object.entries(antre).forEach(([k,v])=>{ args.push(new firebase.firestore.FieldPath('m',k), (v===''||v==null||+v<=0)?FV.delete():+v); });
     args.push('updated_by',_currentUserName||''); args.push('updated_at',FV.serverTimestamp());
     const ref=db.collection('settings').doc('final_order');
     try{ await ref.update(...args); }catch(e){ if(e.code==='not-found'){ await ref.set({m:{}}); await ref.update(...args); } else throw e; }
-  }catch(e){ console.error('Final Order gagal sinkron:',e); Object.assign(_finalAntre,antre); }
+    if(!Object.keys(_finalAntre).length) tandaFinal('ok','✓ Final Order tersimpan ('+Object.keys(antre).length+' barang)');
+  }catch(e){ console.error('Final Order gagal sinkron:',e); _finalAntre={...antre,..._finalAntre};
+    tandaFinal('gagal',e&&e.code==='portal/belum-login'?'⚠ Belum login — Final Order belum terkirim ke cloud':'⚠ Final Order belum terkirim — dicoba lagi otomatis'); clearTimeout(_finalT); _finalT=setTimeout(kirimFinalCloud,10000); }
 }
 async function muatFinalCloud(db){
   const d=await db.collection('settings').doc('final_order').get();
