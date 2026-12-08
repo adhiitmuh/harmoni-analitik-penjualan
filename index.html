@@ -2086,15 +2086,15 @@ function downloadTopXLSX(perKategori){
     const urut=document.getElementById('topSortFilter')?.selectedOptions?.[0]?.textContent||'';
     const cari=(document.getElementById('topCari')?.value||'').trim();
     const G=!!window.LG_ADA;
-    const head=['No','Produk','Varian','Kategori','Total Omzet','Total Qty',...TAHUN_TOP.map(y=>'Laku '+y),'Total Profit','Margin %','Stok Toko','Stok Gudang','Total Stok',...(G?['Pakai Custom','Laku Gabungan',...TAHUN_TOP.map(y=>'Custom '+y),...TAHUN_TOP.map(y=>'Gabungan '+y)]:[])];
+    const head=['No','Produk','Varian','Kategori','Total Omzet','Total Qty',...TAHUN_TOP.map(y=>'Laku '+y),'Total Profit','Margin %','Stok Toko','Stok Gudang','Total Stok','Final Order',...(G?['Pakai Custom','Laku Gabungan',...TAHUN_TOP.map(y=>'Custom '+y),...TAHUN_TOP.map(y=>'Gabungan '+y)]:[])];
     const baris=list=>list.map((p,i)=>{ const sk=p.skus||[], t=sk.length?sk.reduce((a,k)=>a+(+STOK_TOKO[k]||0),0):null, g=sk.length?sk.reduce((a,k)=>a+(+STOK_GUDANG[k]||0),0):null
       const ct=G?pakaiCustomTahun(p):{};
-      return [i+1,p.produk,p.varian||'',p.kategori||'',Math.round(p.omzet),p.qty,...TAHUN_TOP.map(y=>lakuTahun(p)[y]||0),Math.round(p.profit),Math.round(p.margin*10)/10,t,g,t==null?null:t+g,
+      return [i+1,p.produk,p.varian||'',p.kategori||'',Math.round(p.omzet),p.qty,...TAHUN_TOP.map(y=>lakuTahun(p)[y]||0),Math.round(p.profit),Math.round(p.margin*10)/10,t,g,t==null?null:t+g,(p.skus||[]).reduce((a,k)=>a+(+getFinal(k)||0),0)||null,
         ...(G?[p.cq||0,p.gab||p.qty,...TAHUN_TOP.map(y=>ct[y]||0),...TAHUN_TOP.map(y=>(lakuTahun(p)[y]||0)+(ct[y]||0))]:[])] });
     const sheet=(list,judul)=>{
       const info=[[judul],['Periode: '+label+' · '+urut+(cari?' · cari "'+cari+'"':'')+' · diunduh '+new Date().toLocaleString('id-ID')],[]];
       const data=baris(list), tot=['','TOTAL','','',data.reduce((a,r)=>a+r[4],0),data.reduce((a,r)=>a+r[5],0),...TAHUN_TOP.map((_,j)=>data.reduce((a,r)=>a+r[6+j],0))];
-      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [8,9,10].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0))); for(let c=11+nT;c<head.length;c++) tot.push(data.reduce((a,r)=>a+(+r[c]||0),0))
+      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [8,9,10,11].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0))); for(let c=12+nT;c<head.length;c++) tot.push(data.reduce((a,r)=>a+(+r[c]||0),0))
       const ws=XLSX.utils.aoa_to_sheet([...info,head,...data,[],tot]);
       const r0=info.length, r1=r0+data.length;
       ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:r0,c:0},e:{r:r1,c:head.length-1}})};
