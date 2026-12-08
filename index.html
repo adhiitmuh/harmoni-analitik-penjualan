@@ -2369,6 +2369,44 @@ function applyRole(role) {
 </script>
 <script src="js/foto-produk.js?v=20261127a"></script>
 <script src="js/laku-gabungan.js?v=20261208a"></script>
+<script>
+// Judul kolom tabel ikut melayang di bawah bar Periode saat halaman digulir (tabel tanpa area gulir sendiri, mis. Top/Semua Produk)
+(function(){
+  const fl=document.createElement('div');
+  fl.style.cssText='position:fixed;z-index:98;overflow:hidden;display:none;pointer-events:none;box-shadow:0 2px 6px rgba(3,69,67,.12);background:#fff';
+  document.body.appendChild(fl);
+  let sumber=null,kunci='',jalan=false;
+  const atas=()=>{ const b=document.querySelector('.period-bar'); if(b&&getComputedStyle(b).display!=='none'){ const r=b.getBoundingClientRect(); if(r.bottom>0) return r.bottom } return 0 };
+  function perbarui(){
+    jalan=false; const top=atas();
+    // Semua tabel di tab aktif. Wadah = pembungkus yang bisa digeser ke samping (kalau ada), selain itu tabelnya sendiri.
+    // Dilewati: tabel di dalam area yang punya gulir atas-bawah sendiri (judulnya sudah menempel di sana).
+    const wadahDari=t=>{ let w=t.parentElement; while(w&&w!==document.body&&!w.classList.contains('tab-content')){ const cs=getComputedStyle(w);
+        if(/(auto|scroll)/.test(cs.overflowY)&&w.scrollHeight>w.clientHeight+2) return null;
+        if(/(auto|scroll)/.test(cs.overflowX)) return w; w=w.parentElement } return t };
+    let wrap=null;
+    for(const t of document.querySelectorAll('.tab-content.active table')){ const th=t.querySelector('thead'); if(!th||t.offsetParent===null||fl.contains(t)) continue;
+      const w=wadahDari(t); if(!w) continue;
+      const r=w.getBoundingClientRect(),h=th.getBoundingClientRect(); if(h.top<top-1&&r.bottom>top+h.height+30){ wrap=w; break } }
+    if(!wrap){ fl.style.display='none'; sumber=null; return }
+    const tabel=wrap.tagName==='TABLE'?wrap:wrap.querySelector('table'),th=tabel.querySelector('thead'),k=th.innerHTML.length+'|'+tabel.offsetWidth;
+    if(sumber!==wrap||kunci!==k){
+      sumber=wrap; kunci=k;
+      const t=document.createElement('table'); t.style.width=tabel.offsetWidth+'px'; t.style.margin='0'; t.style.tableLayout='fixed';
+      const salin=th.cloneNode(true); salin.removeAttribute('style'); t.appendChild(salin); fl.innerHTML=''; fl.appendChild(t);
+      const asli=th.querySelectorAll('th'),c=t.querySelectorAll('th');
+      asli.forEach((x,i)=>{ if(c[i]){ c[i].style.width=x.getBoundingClientRect().width+'px'; c[i].style.position='static'; c[i].style.boxSizing='border-box' } });
+    }
+    const r=wrap.getBoundingClientRect();
+    fl.style.display=''; fl.style.top=top+'px'; fl.style.left=r.left+'px'; fl.style.width=wrap.clientWidth+'px';
+    fl.firstChild.style.transform='translateX('+(-(wrap.scrollLeft||0))+'px)';
+  }
+  const jadwal=()=>{ if(!jalan){ jalan=true; requestAnimationFrame(perbarui) } };
+  window.addEventListener('scroll',jadwal,{passive:true,capture:true});
+  window.addEventListener('resize',()=>{ kunci=''; jadwal() });
+  new MutationObserver(rec=>{ if(rec.every(m=>fl.contains(m.target))) return; kunci=''; jadwal() }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 <script src="js/custom.js?v=20261122b"></script>
 <script src="js/outlet.js?v=20261120b"></script>
 <script src="js/outlet-stok.js?v=20261120b"></script>
