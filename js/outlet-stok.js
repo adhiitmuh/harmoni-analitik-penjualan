@@ -134,7 +134,7 @@
 
   function pasang() {
     const nav = document.querySelector('.nav'), main = document.querySelector('.main'); if (!nav || !main || document.getElementById('nav-ostok')) return
-    const btn = document.createElement('button'); btn.id = 'nav-ostok'; btn.className = 'nav-btn'; btn.textContent = '📦 Stok & Pesan ke HQ'; btn.onclick = function () { showTab('ostok', this) }
+    const btn = document.createElement('a'); btn.href = '#tab=ostok'; btn.id = 'nav-ostok'; btn.className = 'nav-btn'; btn.textContent = '📦 Stok & Pesan ke HQ'; btn.onclick = function () { showTab('ostok', this); return false }
     nav.appendChild(btn)
     const tab = document.createElement('div'); tab.id = 'tab-ostok'; tab.className = 'tab-content'
     tab.innerHTML = `<style>#tab-ostok table{width:100%;border-collapse:collapse;font-size:.78rem} #tab-ostok th{text-align:left;font-size:.68rem;color:#64748b;padding:6px 8px;border-bottom:2px solid rgba(3,69,67,.1);white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}

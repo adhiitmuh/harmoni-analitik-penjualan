@@ -361,8 +361,8 @@
   // ── Pasang tab ────────────────────────────────────────────────────
   function pasang() {
     const nav = document.querySelector('.nav'), main = document.querySelector('.main'); if (!nav || !main || document.getElementById('nav-custom')) return
-    const btn = document.createElement('button'); btn.id = 'nav-custom'; btn.className = 'nav-btn'; btn.style.display = 'none'; btn.textContent = '🧵 Barang Custom'
-    btn.onclick = function () { showTab('custom', this) }
+    const btn = document.createElement('a'); btn.href = '#tab=custom'; btn.id = 'nav-custom'; btn.className = 'nav-btn'; btn.style.display = 'none'; btn.textContent = '🧵 Barang Custom'
+    btn.onclick = function () { showTab('custom', this); return false }
     nav.appendChild(btn)
     const tab = document.createElement('div'); tab.id = 'tab-custom'; tab.className = 'tab-content'
     tab.innerHTML = `<style>
@@ -407,8 +407,8 @@
       <div class="card"><div class="card-title">📋 Rincian item <span id="cuDetailN" style="font-size:.72rem;color:#64748b;font-weight:500"></span></div><div class="cu-scroll"><table id="cuDetail"></table></div></div>
     </div>`
     main.appendChild(tab)
-    const btn2 = document.createElement('button'); btn2.id = 'nav-kanal'; btn2.className = 'nav-btn'; btn2.style.display = 'none'; btn2.textContent = '🛍️ Toko vs Shopee'
-    btn2.onclick = function () { showTab('kanal', this) }
+    const btn2 = document.createElement('a'); btn2.href = '#tab=kanal'; btn2.id = 'nav-kanal'; btn2.className = 'nav-btn'; btn2.style.display = 'none'; btn2.textContent = '🛍️ Toko vs Shopee'
+    btn2.onclick = function () { showTab('kanal', this); return false }
     nav.appendChild(btn2)
     const tab2 = document.createElement('div'); tab2.id = 'tab-kanal'; tab2.className = 'tab-content'
     tab2.innerHTML = `<style>#tab-kanal table{width:100%;border-collapse:collapse;font-size:.78rem} #tab-kanal th{text-align:left;font-size:.68rem;color:#64748b;padding:6px 8px;border-bottom:2px solid rgba(3,69,67,.1);white-space:nowrap;position:sticky;top:0;background:#fff}

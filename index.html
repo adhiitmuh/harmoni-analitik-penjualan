@@ -30,6 +30,7 @@
   .nav{background:white;border-bottom:2px solid rgba(3,69,67,.08);padding:0 24px;display:flex;gap:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .nav-btn{padding:13px 19px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:#94a3b8;border-bottom:3px solid transparent;white-space:nowrap;transition:all .2s;font-family:'Inter',sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:rgba(3,69,67,.1)}
   .nav-btn:hover{color:var(--g)}
+  a.nav-btn{text-decoration:none;display:inline-block}
   .nav-btn.active{color:var(--g);border-bottom-color:var(--g);font-weight:700}
   .main{padding:22px;max-width:1400px;margin:0 auto}
   .tab-content{display:none}.tab-content.active{display:block}
@@ -112,14 +113,14 @@
 </div>
 
 <div class="nav">
-  <button id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard',this)">📊 Dashboard</button>
-  <button id="nav-kategori" class="nav-btn" onclick="showTab('kategori',this)">📂 Per Kategori</button>
-  <button id="nav-divisi" class="nav-btn" onclick="showTab('divisi',this)">🏢 Analisis Divisi</button>
-  <button id="nav-produk" class="nav-btn" onclick="showTab('produk',this)">🏆 Top Produk</button>
-  <button id="nav-tahun" class="nav-btn" onclick="showTab('tahun',this)">📅 Perbandingan Tahun</button>
-  <button id="nav-masalah" class="nav-btn" onclick="showTab('masalah',this)">🚨 Analisis Masalah</button>
-  <button id="nav-inventori" class="nav-btn" onclick="showTab('inventori',this)">🏪 Inventori Stok</button>
-  <button id="nav-stok" class="nav-btn" onclick="showTab('stok',this)">📦 Rekomendasi</button>
+  <a href="#tab=dashboard" id="nav-dashboard" class="nav-btn active" onclick="showTab('dashboard',this);return false">📊 Dashboard</a>
+  <a href="#tab=kategori" id="nav-kategori" class="nav-btn" onclick="showTab('kategori',this);return false">📂 Per Kategori</a>
+  <a href="#tab=divisi" id="nav-divisi" class="nav-btn" onclick="showTab('divisi',this);return false">🏢 Analisis Divisi</a>
+  <a href="#tab=produk" id="nav-produk" class="nav-btn" onclick="showTab('produk',this);return false">🏆 Top Produk</a>
+  <a href="#tab=tahun" id="nav-tahun" class="nav-btn" onclick="showTab('tahun',this);return false">📅 Perbandingan Tahun</a>
+  <a href="#tab=masalah" id="nav-masalah" class="nav-btn" onclick="showTab('masalah',this);return false">🚨 Analisis Masalah</a>
+  <a href="#tab=inventori" id="nav-inventori" class="nav-btn" onclick="showTab('inventori',this);return false">🏪 Inventori Stok</a>
+  <a href="#tab=stok" id="nav-stok" class="nav-btn" onclick="showTab('stok',this);return false">📦 Rekomendasi</a>
 </div>
 
 <div class="period-bar">
@@ -1451,6 +1452,7 @@ function showTab(id,btn){
   const _tab=document.getElementById('tab-'+id);
   if(_tab){_tab.classList.add('active');_tab.style.display='block';}
   btn.classList.add('active');
+  try{ history.replaceState(null,'','#tab='+id); }catch(e){}
   window.scrollTo(0,0);
   try{if(id==='inventori'&&_perluGambar.inventori){ filterInventori(); _perluGambar.inventori=false; }}catch(e){console.error('filterInventori:',e);}
   try{if(id==='stok'&&_perluGambar.stok){ filterStok(); _perluGambar.stok=false; }}catch(e){console.error('filterStok:',e);}
@@ -1547,7 +1549,7 @@ function renderRingkasan(fKatOmzet, fKatProfit, fKatHpp){
     const markup=hpp>0?profit/hpp*100:null;
     return {no:i+1,nama:nm,omzet,hpp:hpp||null,profit,margin,markup,divisi:KAT_DIVISI[i],qty:katQty[nm]||0,nprod:katProd[nm]||0};
   }).filter(r=>r.omzet>0).sort((a,b)=>b.omzet-a.omzet).map((r,i)=>{r.no=i+1;return r;});
-  tb.innerHTML = rows.map(r=>`<tr><td class="tc">${r.no}</td><td><a href="#" onclick="lihatBarangKategori(this.dataset.k);return false" data-k="${r.nama.replace(/"/g,'&quot;')}" style="color:#034543"><strong>${r.nama}</strong></a></td><td><span class="badge-blue">${namaDiv(r.divisi)||'—'}</span></td><td class="tr" style="font-weight:700">${r.qty.toLocaleString('id-ID')}</td><td class="tr">${r.nprod}</td><td class="tr">${fmtRp(r.omzet)}</td><td class="tr">${r.hpp?fmtRp(r.hpp):'—'}</td><td class="tr">${fmtRp(r.profit)}</td><td>${mBar(r.margin)}</td><td class="tr">${r.markup?pct(r.markup):'—'}</td></tr>`).join('');
+  tb.innerHTML = rows.map(r=>`<tr><td class="tc">${r.no}</td><td><a href="#tab=produk&kat=${encodeURIComponent(r.nama)}" onclick="lihatBarangKategori(this.dataset.k);return false" data-k="${r.nama.replace(/"/g,'&quot;')}" style="color:#034543"><strong>${r.nama}</strong></a></td><td><span class="badge-blue">${namaDiv(r.divisi)||'—'}</span></td><td class="tr" style="font-weight:700">${r.qty.toLocaleString('id-ID')}</td><td class="tr">${r.nprod}</td><td class="tr">${fmtRp(r.omzet)}</td><td class="tr">${r.hpp?fmtRp(r.hpp):'—'}</td><td class="tr">${fmtRp(r.profit)}</td><td>${mBar(r.margin)}</td><td class="tr">${r.markup?pct(r.markup):'—'}</td></tr>`).join('');
 
   const gtOmzet=fKatOmzet.reduce((s,v)=>s+v,0), gtProfit=fKatProfit.reduce((s,v)=>s+v,0), gtHpp=fKatHpp.reduce((s,v)=>s+v,0);
   const gtMargin=gtOmzet>0?gtProfit/gtOmzet*100:0, gtMarkup=gtHpp>0?gtProfit/gtHpp*100:0;
@@ -1584,12 +1586,24 @@ DIVISI_DATA.forEach(d=>{
   tbDiv.innerHTML+=`<tr><td><strong>${d.bulan}</strong></td><td class="tr">${fmtRp(d.yh_omzet)}</td><td class="tr">${fmtRp(d.yh_profit)}</td><td>${mBadge(d.yh_margin)}</td><td class="tr">${fmtRp(d.cust_omzet)}</td><td class="tr">${fmtRp(d.cust_omzet)}</td><td class="tr">${pct(d.kontr_yh)}</td><td class="tr">${pct(100-d.kontr_yh)}</td></tr>`;
 });
 
+// Buka tab dari alamat (#tab=kategori, #tab=produk&kat=…) — supaya bisa "Buka di tab baru / di latar belakang"
+(function(){
+  const h=new URLSearchParams(location.hash.slice(1)), t=h.get('tab'); if(!t) return;
+  let n=0; const coba=()=>{ n++;
+    const siap=typeof TOP_PRODUK!=='undefined'&&TOP_PRODUK.length&&document.querySelector('.header .badge')?.textContent!=='Memuat…';
+    const b=document.getElementById('nav-'+t);
+    if(siap&&(b||h.get('kat'))){ if(h.get('kat')) lihatBarangKategori(h.get('kat')); else if(b.style.display!=='none') showTab(t,b); return; }
+    if(n<80) setTimeout(coba,250);
+  };
+  window.addEventListener('load',()=>setTimeout(coba,300));
+})();
 function lihatBarangKategori(k){
   const sel=document.getElementById('topKatFilter'); if(sel){ if(![...sel.options].some(o=>o.value===k)) sel.add(new Option(k,k)); sel.value=k; }
   const j=document.getElementById('topJumlah'); if(j) j.value='all';
   const so=document.getElementById('topSortFilter'); if(so) so.value='qty';
   const c=document.getElementById('topCari'); if(c) c.value='';
   showTab('produk', document.getElementById('nav-produk')); filterTopProduk();
+  try{ history.replaceState(null,'','#tab=produk&kat='+encodeURIComponent(k)); }catch(e){}
   setTimeout(()=>document.getElementById('tbTop')?.closest('.card')?.scrollIntoView({behavior:'smooth'}),100);
 }
 function filterTopProduk(){

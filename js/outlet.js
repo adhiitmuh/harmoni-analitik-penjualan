@@ -52,7 +52,7 @@
   }
   function pasangTab() {
     const nav = document.querySelector('.nav'), main = document.querySelector('.main'); if (!nav || !main || document.getElementById('nav-outlet')) return
-    const btn = document.createElement('button'); btn.id = 'nav-outlet'; btn.className = 'nav-btn'; btn.textContent = '🏬 Outlet'; btn.onclick = function () { showTab('outlet', this) }
+    const btn = document.createElement('a'); btn.href = '#tab=outlet'; btn.id = 'nav-outlet'; btn.className = 'nav-btn'; btn.textContent = '🏬 Outlet'; btn.onclick = function () { showTab('outlet', this); return false }
     nav.appendChild(btn)
     const tab = document.createElement('div'); tab.id = 'tab-outlet'; tab.className = 'tab-content'
     const owner = !!window._isOwnerAn
