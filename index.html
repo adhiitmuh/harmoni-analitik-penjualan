@@ -1481,14 +1481,25 @@ function aturKolomTahun(){
   TAHUN_TOP.slice().reverse().forEach(y=>qtyTh.insertAdjacentHTML('afterend',`<th class="tr th-tahun" title="Qty terjual sepanjang tahun ${y} (tidak ikut filter periode)">Laku ${y}</th>`));
   const sel=document.getElementById('topSortFilter'); if(sel){ sel.querySelectorAll('.opt-tahun').forEach(o=>o.remove()); TAHUN_TOP.forEach(y=>sel.insertAdjacentHTML('beforeend',`<option class="opt-tahun" value="tahun_${y}">Urutkan: Laku ${y} terbanyak</option><option class="opt-tahun" value="tahunasc_${y}">Urutkan: Laku ${y} tersedikit</option>`)) }
 }
+// Kolom "Pakai Custom" & "Laku Gabungan" (js/laku-gabungan.js) — hanya bila resep & data custom ada
+function aturKolomGabungan(){
+  const tr=document.querySelector('#tbTop')?.closest('table')?.querySelector('thead tr'); if(!tr) return;
+  const ada=!!tr.querySelector('.th-gab');
+  if(window.LG_ADA&&!ada){ const pf=[...tr.children].find(th=>/Total Profit/i.test(th.textContent));
+    pf?.insertAdjacentHTML('beforebegin','<th class="tr th-gab" title="Topi/dasi dll. yang terpakai untuk barang custom (resep Stok Manager) pada periode ini">Pakai Custom</th><th class="tr th-gab" title="Terjual langsung + terpakai custom — dasar menentukan jumlah beli">Laku Gabungan</th>');
+    const sel=document.getElementById('topSortFilter'); if(sel&&!sel.querySelector('[value=gab]')) sel.insertAdjacentHTML('beforeend','<option value="gab">Urutkan: Laku gabungan terbanyak</option>'); }
+  if(!window.LG_ADA&&ada) tr.querySelectorAll('.th-gab').forEach(x=>x.remove());
+}
 function renderTopProduk(fidx){
   if(TAHUN_TOP.join()!==[...new Set((BULAN||[]).map(b=>'20'+String(b).slice(-2)))].filter(y=>/^20\d\d$/.test(y)).sort().join()||!document.querySelector('.th-tahun')){ const v=document.getElementById('topSortFilter')?.value; aturKolomTahun(); if(v&&document.getElementById('topSortFilter')) document.getElementById('topSortFilter').value=v; }
+  aturKolomGabungan();
   const prodList = TOP_PRODUK.map(p=>{
     const omzet  = fidx.reduce((s,i)=>s+(p.monthly_omzet[i]||0),0);
     const qty    = fidx.reduce((s,i)=>s+(p.monthly_qty[i]||0),0);
     const profit = fidx.reduce((s,i)=>s+(p.monthly_profit[i]||0),0);
     const margin = omzet>0?profit/omzet*100:0;
-    return {...p, omzet, qty, profit, margin};
+    const cq = typeof pakaiCustom==='function'?pakaiCustom(p,fidx):0;
+    return {...p, omzet, qty, profit, margin, cq, gab: qty+cq};
   }).filter(p=>p.omzet>0).sort((a,b)=>b.omzet-a.omzet);
   const top10 = prodList.slice(0,10);
   cTopOmzet.data.labels = top10.map(p=>p.produk.length>20?p.produk.slice(0,20)+'…':p.produk);
@@ -1518,7 +1529,7 @@ function renderTopProduk(fidx){
   const jd=document.getElementById('topJudul'); if(jd) jd.textContent=`📋 ${semua?'Semua':'Top 50'} Produk${catFilter!=='all'?' · '+catFilter:''} — ${show.length} barang · ${show.reduce((t,p)=>t+p.qty,0).toLocaleString('id-ID')} pcs terjual`;
   window._TOP_TAMPIL=semua?show:show.slice(0,50);
   const tb = document.getElementById('tbTop');
-  if(tb) tb.innerHTML = (semua?show:show.slice(0,50)).map((p,i)=>`<tr><td class="tc">${i+1}</td>${fotoSel(p.produk,p.varian)}<td>${/^custom$/i.test(String(p.produk).trim())&&typeof cuBukaDariTop==='function'&&_peranAnalitik==='admin'?`<a href="#" onclick="cuBukaDariTop();return false" style="color:var(--g);font-weight:700;text-decoration:underline" title="Lihat rincian barang custom (nama diketik kasir) periode ini">${p.produk} 🧵 lihat rincian →</a>`:`<strong>${p.produk}</strong>`}</td><td>${p.varian}</td><td><span class="badge-blue" style="font-size:.68rem">${p.kategori.replace('PERLENGKAPAN ','')}</span></td><td class="tr">${fmtRp(p.omzet)}</td><td class="tr" style="font-weight:600">${p.qty.toLocaleString('id-ID')}</td>${TAHUN_TOP.map(y=>`<td class="tr" style="${(lakuTahun(p)[y]||0)?'':'color:#cbd5e1'}">${(lakuTahun(p)[y]||0).toLocaleString('id-ID')}</td>`).join('')}<td class="tr">${fmtRp(p.profit)}</td><td>${mBar(p.margin)}</td>${selStok(p)}</tr>`).join('');
+  if(tb) tb.innerHTML = (semua?show:show.slice(0,50)).map((p,i)=>`<tr><td class="tc">${i+1}</td>${fotoSel(p.produk,p.varian)}<td>${/^custom$/i.test(String(p.produk).trim())&&typeof cuBukaDariTop==='function'&&_peranAnalitik==='admin'?`<a href="#" onclick="cuBukaDariTop();return false" style="color:var(--g);font-weight:700;text-decoration:underline" title="Lihat rincian barang custom (nama diketik kasir) periode ini">${p.produk} 🧵 lihat rincian →</a>`:`<strong>${p.produk}</strong>`}</td><td>${p.varian}</td><td><span class="badge-blue" style="font-size:.68rem">${p.kategori.replace('PERLENGKAPAN ','')}</span></td><td class="tr">${fmtRp(p.omzet)}</td><td class="tr" style="font-weight:600">${p.qty.toLocaleString('id-ID')}</td>${(()=>{const ct=window.LG_ADA?pakaiCustomTahun(p):{}; return TAHUN_TOP.map(y=>`<td class="tr" style="${(lakuTahun(p)[y]||0)||ct[y]?'':'color:#cbd5e1'}">${(lakuTahun(p)[y]||0).toLocaleString('id-ID')}${ct[y]?`<div style="font-size:.68rem;color:#7c3aed;font-weight:600" title="terpakai custom ${y}">+${ct[y].toLocaleString('id-ID')} custom</div>`:''}</td>`).join('')})()}${window.LG_ADA?`<td class="tr" style="color:${p.cq?'#7c3aed':'#cbd5e1'}">${p.cq.toLocaleString('id-ID')}</td><td class="tr" style="font-weight:700">${p.gab.toLocaleString('id-ID')}</td>`:''}<td class="tr">${fmtRp(p.profit)}</td><td>${mBar(p.margin)}</td>${selStok(p)}</tr>`).join('');
   if(tb&&typeof fotoIsi==='function') fotoIsi(tb);
 }
 // Stok toko & gudang saat ini untuk baris Top Produk (jumlah semua SKU produk+varian itu)
@@ -2061,13 +2072,16 @@ function downloadTopXLSX(perKategori){
     const label=(bln?bln:periode&&periode!=='Semua'?periode:'Semua periode')+(_OUTLET?' · outlet':'');
     const urut=document.getElementById('topSortFilter')?.selectedOptions?.[0]?.textContent||'';
     const cari=(document.getElementById('topCari')?.value||'').trim();
-    const head=['No','Produk','Varian','Kategori','Total Omzet','Total Qty',...TAHUN_TOP.map(y=>'Laku '+y),'Total Profit','Margin %','Stok Toko','Stok Gudang','Total Stok'];
+    const G=!!window.LG_ADA;
+    const head=['No','Produk','Varian','Kategori','Total Omzet','Total Qty',...TAHUN_TOP.map(y=>'Laku '+y),'Total Profit','Margin %','Stok Toko','Stok Gudang','Total Stok',...(G?['Pakai Custom','Laku Gabungan',...TAHUN_TOP.map(y=>'Custom '+y),...TAHUN_TOP.map(y=>'Gabungan '+y)]:[])];
     const baris=list=>list.map((p,i)=>{ const sk=p.skus||[], t=sk.length?sk.reduce((a,k)=>a+(+STOK_TOKO[k]||0),0):null, g=sk.length?sk.reduce((a,k)=>a+(+STOK_GUDANG[k]||0),0):null
-      return [i+1,p.produk,p.varian||'',p.kategori||'',Math.round(p.omzet),p.qty,...TAHUN_TOP.map(y=>lakuTahun(p)[y]||0),Math.round(p.profit),Math.round(p.margin*10)/10,t,g,t==null?null:t+g] });
+      const ct=G?pakaiCustomTahun(p):{};
+      return [i+1,p.produk,p.varian||'',p.kategori||'',Math.round(p.omzet),p.qty,...TAHUN_TOP.map(y=>lakuTahun(p)[y]||0),Math.round(p.profit),Math.round(p.margin*10)/10,t,g,t==null?null:t+g,
+        ...(G?[p.cq||0,p.gab||p.qty,...TAHUN_TOP.map(y=>ct[y]||0),...TAHUN_TOP.map(y=>(lakuTahun(p)[y]||0)+(ct[y]||0))]:[])] });
     const sheet=(list,judul)=>{
       const info=[[judul],['Periode: '+label+' · '+urut+(cari?' · cari "'+cari+'"':'')+' · diunduh '+new Date().toLocaleString('id-ID')],[]];
       const data=baris(list), tot=['','TOTAL','','',data.reduce((a,r)=>a+r[4],0),data.reduce((a,r)=>a+r[5],0),...TAHUN_TOP.map((_,j)=>data.reduce((a,r)=>a+r[6+j],0))];
-      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [8,9,10].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0)))
+      const nT=TAHUN_TOP.length; tot.push(data.reduce((a,r)=>a+r[6+nT],0)); tot.push(tot[4]?Math.round(tot[6+nT]/tot[4]*1000)/10:0); [8,9,10].forEach(j=>tot.push(data.reduce((a,r)=>a+(+r[j+nT]||0),0))); for(let c=11+nT;c<head.length;c++) tot.push(data.reduce((a,r)=>a+(+r[c]||0),0))
       const ws=XLSX.utils.aoa_to_sheet([...info,head,...data,[],tot]);
       const r0=info.length, r1=r0+data.length;
       ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:r0,c:0},e:{r:r1,c:head.length-1}})};
@@ -2354,6 +2368,7 @@ function applyRole(role) {
 }
 </script>
 <script src="js/foto-produk.js?v=20261127a"></script>
+<script src="js/laku-gabungan.js?v=20261208a"></script>
 <script src="js/custom.js?v=20261122b"></script>
 <script src="js/outlet.js?v=20261120b"></script>
 <script src="js/outlet-stok.js?v=20261120b"></script>
