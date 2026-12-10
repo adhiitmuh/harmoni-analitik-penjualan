@@ -30,6 +30,7 @@
   .nav{background:white;border-bottom:2px solid rgba(3,69,67,.08);padding:0 24px;display:flex;gap:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .nav-btn{padding:13px 19px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;background:transparent;color:#94a3b8;border-bottom:3px solid transparent;white-space:nowrap;transition:all .2s;font-family:'Inter',sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:rgba(3,69,67,.1)}
   .nav-btn:hover{color:var(--g)}
+  body.op-mode .uang{display:none!important}
   a.nav-btn{text-decoration:none;display:inline-block}
   .nav-btn.active{color:var(--g);border-bottom-color:var(--g);font-weight:700}
   .main{padding:22px;max-width:1400px;margin:0 auto}
@@ -226,7 +227,7 @@
 
 <!-- TOP PRODUK -->
 <div id="tab-produk" class="tab-content">
-  <div class="chart-grid">
+  <div class="chart-grid uang">
     <div class="card"><div class="card-title">🏆 Top 10 — Omzet Tertinggi</div><div style="position:relative;height:320px"><canvas id="cTopOmzet"></canvas></div></div>
     <div class="card"><div class="card-title">📊 Top 10 — Margin Tertinggi</div><div style="position:relative;height:320px"><canvas id="cTopMargin"></canvas></div></div>
   </div>
@@ -249,12 +250,12 @@
           <option value="toko_asc">Stok Toko: paling sedikit dulu</option>
           <option value="gudang_asc">Stok Gudang: paling sedikit dulu</option>
         </select>
-        <button onclick="downloadTopXLSX()" title="Unduh tabel ini sesuai filter, urutan & periode yang dipilih" style="padding:6px 12px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
-        <button onclick="downloadTopXLSX(true)" title="Satu file, satu sheet per kategori (urutan & periode sama)" style="padding:6px 12px;background:#fff;color:#166534;border:1.5px solid #166534;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel per kategori</button>
+        <button class="uang" onclick="downloadTopXLSX()" title="Unduh tabel ini sesuai filter, urutan & periode yang dipilih" style="padding:6px 12px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
+        <button class="uang" onclick="downloadTopXLSX(true)" title="Satu file, satu sheet per kategori (urutan & periode sama)" style="padding:6px 12px;background:#fff;color:#166534;border:1.5px solid #166534;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel per kategori</button>
       </div>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>No</th><th>Foto</th><th>Produk</th><th>Varian</th><th>Kategori</th><th class="tr">Total Omzet</th><th class="tr">Total Qty</th><th class="tr">Total Profit</th><th>Margin</th><th class="tr" title="Stok toko saat ini (upload stok Olsera / Stok Manager)">Stok Toko</th><th class="tr">Stok Gudang</th><th class="tr" id="thPesanTop" title="Qty yang mau dibeli — masuk Final Order, otomatis dipakai Daftar Belanja Stok Manager">🛒 Pesan</th></tr></thead>
+      <thead><tr><th>No</th><th>Foto</th><th>Produk</th><th>Varian</th><th>Kategori</th><th class="tr uang">Total Omzet</th><th class="tr">Total Qty</th><th class="tr uang">Total Profit</th><th class="uang">Margin</th><th class="tr" title="Stok toko saat ini (upload stok Olsera / Stok Manager)">Stok Toko</th><th class="tr">Stok Gudang</th><th class="tr" id="thPesanTop" title="Qty yang mau dibeli — masuk Final Order, otomatis dipakai Daftar Belanja Stok Manager">🛒 Pesan</th></tr></thead>
       <tbody id="tbTop"></tbody>
     </table></div>
   </div>
@@ -948,8 +949,13 @@ function bangunOperator(r){
   BULAN=[...(r.bulan||[])]; MASALAH_SKU=r.masalah||[];
   STOK_DATA=hitungStok(BULAN,skuMonthly,skuMeta);
   mergeInfoMap(STOK_DATA);
+  // Staff: tabel Top/Semua Produk hanya dari qty (tanpa omzet/profit) — untuk isi Final Order per kategori
+  { const agg={}; STOK_DATA.forEach(x=>{ const k=x.produk+'|'+(x.varian||''); const a=agg[k]=agg[k]||{produk:x.produk,varian:x.varian||'',kategori:x.kategori||'',skus:[],monthly_qty:BULAN.map(()=>0)};
+      a.skus.push(x.sku); (x.monthly||[]).forEach((q,i)=>{ a.monthly_qty[i]+=q||0 }) });
+    TOP_PRODUK=Object.values(agg).map(a=>({...a,monthly_omzet:BULAN.map(()=>0),monthly_profit:BULAN.map(()=>0)})); }
   FILTERED_IDX=BULAN.map((_,i)=>i);
   isiTeksStatis();
+  try{ renderTopProduk(FILTERED_IDX); }catch(e){ console.error('renderTopProduk staff:',e); }
   renderMas(MASALAH_SKU);
   try{ gambarJikaAktif(); }catch(e){ console.error(e); }
 }
@@ -1505,7 +1511,7 @@ function renderTopProduk(fidx){
     const margin = omzet>0?profit/omzet*100:0;
     const cq = typeof pakaiCustom==='function'?pakaiCustom(p,fidx):0;
     return {...p, omzet, qty, profit, margin, cq, gab: qty+cq};
-  }).filter(p=>p.omzet>0).sort((a,b)=>b.omzet-a.omzet);
+  }).filter(p=>p.omzet>0||(_peranAnalitik==='operator'&&p.qty>0)).sort((a,b)=>(b.omzet-a.omzet)||(b.qty-a.qty));
   const top10 = prodList.slice(0,10);
   cTopOmzet.data.labels = top10.map(p=>p.produk.length>20?p.produk.slice(0,20)+'…':p.produk);
   cTopOmzet.data.datasets[0].data = top10.map(p=>p.omzet);
@@ -1534,7 +1540,7 @@ function renderTopProduk(fidx){
   const jd=document.getElementById('topJudul'); if(jd) jd.textContent=`📋 ${semua?'Semua':'Top 50'} Produk${catFilter!=='all'?' · '+catFilter:''} — ${show.length} barang · ${show.reduce((t,p)=>t+p.qty,0).toLocaleString('id-ID')} pcs terjual`;
   window._TOP_TAMPIL=semua?show:show.slice(0,50);
   const tb = document.getElementById('tbTop');
-  if(tb) tb.innerHTML = (semua?show:show.slice(0,50)).map((p,i)=>`<tr><td class="tc">${i+1}</td>${fotoSel(p.produk,p.varian)}<td>${/^custom$/i.test(String(p.produk).trim())&&typeof cuBukaDariTop==='function'&&_peranAnalitik==='admin'?`<a href="#" onclick="cuBukaDariTop();return false" style="color:var(--g);font-weight:700;text-decoration:underline" title="Lihat rincian barang custom (nama diketik kasir) periode ini">${p.produk} 🧵 lihat rincian →</a>`:`<strong>${p.produk}</strong>`}</td><td>${p.varian}</td><td><span class="badge-blue" style="font-size:.68rem">${p.kategori.replace('PERLENGKAPAN ','')}</span></td><td class="tr">${fmtRp(p.omzet)}</td><td class="tr" style="font-weight:600">${p.qty.toLocaleString('id-ID')}</td>${(()=>{const ct=window.LG_ADA?pakaiCustomTahun(p):{}; return TAHUN_TOP.map(y=>`<td class="tr" style="${(lakuTahun(p)[y]||0)||ct[y]?'':'color:#cbd5e1'}">${(lakuTahun(p)[y]||0).toLocaleString('id-ID')}${ct[y]?`<div style="font-size:.68rem;color:#7c3aed;font-weight:600" title="terpakai custom ${y}">+${ct[y].toLocaleString('id-ID')} custom</div>`:''}</td>`).join('')})()}${window.LG_ADA?`<td class="tr" style="color:${p.cq?'#7c3aed':'#cbd5e1'}">${p.cq.toLocaleString('id-ID')}</td><td class="tr" style="font-weight:700">${p.gab.toLocaleString('id-ID')}</td>`:''}<td class="tr">${fmtRp(p.profit)}</td><td>${mBar(p.margin)}</td>${selStok(p)}</tr>`).join('');
+  if(tb) tb.innerHTML = (semua?show:show.slice(0,50)).map((p,i)=>`<tr><td class="tc">${i+1}</td>${fotoSel(p.produk,p.varian)}<td>${/^custom$/i.test(String(p.produk).trim())&&typeof cuBukaDariTop==='function'&&_peranAnalitik==='admin'?`<a href="#" onclick="cuBukaDariTop();return false" style="color:var(--g);font-weight:700;text-decoration:underline" title="Lihat rincian barang custom (nama diketik kasir) periode ini">${p.produk} 🧵 lihat rincian →</a>`:`<strong>${p.produk}</strong>`}</td><td>${p.varian}</td><td><span class="badge-blue" style="font-size:.68rem">${p.kategori.replace('PERLENGKAPAN ','')}</span></td><td class="tr uang">${fmtRp(p.omzet)}</td><td class="tr" style="font-weight:600">${p.qty.toLocaleString('id-ID')}</td>${(()=>{const ct=window.LG_ADA?pakaiCustomTahun(p):{}; return TAHUN_TOP.map(y=>`<td class="tr" style="${(lakuTahun(p)[y]||0)||ct[y]?'':'color:#cbd5e1'}">${(lakuTahun(p)[y]||0).toLocaleString('id-ID')}${ct[y]?`<div style="font-size:.68rem;color:#7c3aed;font-weight:600" title="terpakai custom ${y}">+${ct[y].toLocaleString('id-ID')} custom</div>`:''}</td>`).join('')})()}${window.LG_ADA?`<td class="tr" style="color:${p.cq?'#7c3aed':'#cbd5e1'}">${p.cq.toLocaleString('id-ID')}</td><td class="tr" style="font-weight:700">${p.gab.toLocaleString('id-ID')}</td>`:''}<td class="tr uang">${fmtRp(p.profit)}</td><td class="uang">${mBar(p.margin)}</td>${selStok(p)}</tr>`).join('');
   if(tb&&typeof fotoIsi==='function') fotoIsi(tb);
 }
 // Stok toko & gudang saat ini untuk baris Top Produk (jumlah semua SKU produk+varian itu)
@@ -1546,7 +1552,7 @@ function selStok(p){
 }
 // Kolom "🛒 Pesan": qty → Final Order (settings/final_order), dipakai Daftar Belanja Stok Manager. Hanya HQ & produk 1 SKU.
 function selPesan(p){
-  if(_OUTLET||_peranAnalitik!=='admin') return '<td></td>';
+  if(_OUTLET||!['admin','operator'].includes(_peranAnalitik)) return '<td></td>';
   const sk=p.skus||[]; if(sk.length!==1) return `<td class="tr" style="color:#cbd5e1" title="${sk.length?'Lebih dari 1 SKU — pesan di tab Rekomendasi':'Tanpa SKU'}">—</td>`;
   const k=sk[0].replace(/"/g,'&quot;');
   return `<td class="tr"><input type="number" min="0" inputmode="numeric" value="${getFinal(sk[0])}" placeholder="0" onchange="saveFinal('${k.replace(/'/g,"\\'")}',this.value);this.style.background=this.value>0?'#dcfce7':''" style="width:64px;text-align:right;padding:4px 6px;border:1.5px solid #e5e7eb;border-radius:6px;${+getFinal(sk[0])>0?'background:#dcfce7':''}"></td>`;
@@ -2371,8 +2377,12 @@ function _setUpdateBadge(d){
 
 function applyRole(role) {
   if (role === 'admin') return;
-  // operator: sembunyikan 4 tab analitik
-  ['dashboard','kategori','divisi','produk','tahun'].forEach(id => {
+  // operator: sembunyikan tab analitik keuangan; Top/Semua Produk tetap ada (qty saja) untuk isi Final Order per kategori
+  document.body.classList.add('op-mode');
+  { const so=document.getElementById('topSortFilter'); if(so){ so.querySelectorAll('option[value=omzet],option[value=profit],option[value=margin]').forEach(o=>o.remove()); so.value='qty'; } }
+  { const tj=document.getElementById('topJumlah'); if(tj) tj.value='all'; }
+  { const nb=document.getElementById('nav-produk'); if(nb) nb.textContent='🛒 Produk & Final Order'; }
+  ['dashboard','kategori','divisi','tahun'].forEach(id => {
     const btn = document.getElementById('nav-' + id);
     const tab = document.getElementById('tab-' + id);
     if (btn) btn.style.display = 'none';
