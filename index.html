@@ -669,6 +669,7 @@ function handleOlseraUpload(files){
 }
 
 function processOlseraFiles(files,st){
+  window._namaFileUpload=Array.from(files||[]).map(f=>f.name);
   // Laporan "Item Penjualan berdasarkan Tanggal" (barang custom) → diteruskan ke tab 🧵 Barang Custom
   const fItem=Array.from(files).filter(f=>/item\s*penjualan|sales_details/i.test(f.name));
   if(fItem.length&&typeof cuUpload==='function'&&_peranAnalitik==='admin'){
@@ -732,6 +733,9 @@ function processOlseraFiles(files,st){
 }
 
 function finishUpload(rawRows,nFiles,st,errors=[]){
+  window._janjiSimpan=null; window._gagalSimpan=null;
+  // Staff: upload masuk antrean, diolah setelah disetujui Owner/Admin (js/upload-antrian.js)
+  if(rawRows.length&&typeof antrianUpload==='function'&&antrianUpload(rawRows,nFiles,st,errors)) return;
   if(!rawRows.length){
     const errDetail=errors.length?' — '+errors[0]:'';
     st.textContent='⚠️ Data tidak terbaca'+errDetail;
@@ -745,7 +749,8 @@ function finishUpload(rawRows,nFiles,st,errors=[]){
   if(!_OUTLET) try{ localStorage.setItem('olsera_rawrows',JSON.stringify(rawRows)); localStorage.removeItem('olsera_cloud_sig'); }catch(e){ console.warn('localStorage penuh, data penjualan tidak tersimpan:',e); }
   // Simpan ke Firestore per bulan agar sinkron lintas perangkat
   const okMsg=st.textContent;
-  (async()=>{
+  if(typeof catatUploadLangsung==='function') catatUploadLangsung(rawRows);
+  window._janjiSimpan=(async()=>{
     try{
       if(!_app){ st.textContent=okMsg+' · ⚠️ hanya tersimpan di perangkat ini (cloud tidak tersedia)'; return; }
       st.textContent=okMsg+' · ☁️ menyimpan ke cloud...';
@@ -773,7 +778,7 @@ function finishUpload(rawRows,nFiles,st,errors=[]){
       st.textContent=okMsg+' · ☁️ tersinkron ke semua perangkat';
       _setUpdateBadge(new Date());
     }catch(e){
-      console.error('Gagal simpan penjualan ke Firestore:',e);
+      console.error('Gagal simpan penjualan ke Firestore:',e); window._gagalSimpan=e;
       st.textContent=okMsg+' · ⚠️ gagal sinkron cloud ('+(e.code||e.message)+')';
     }
   })();
@@ -1911,7 +1916,7 @@ function renderStok(data){
       <td class="sc-strnd">${trendBadge(s.trend)}</td>
       <td class="tr num sc-strndp" style="color:${tcolor}">${tpct}</td>
       <td class="tc sc-stipe">${s.is_seasonal?'<span style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:12px;padding:2px 8px;font-size:.72rem;font-weight:700;white-space:nowrap">🗓 Musiman<br><span style="font-weight:400;font-size:.68rem">Puncak: '+s.peak_month+'</span></span>':'<span style="font-size:.78rem;color:#64748b">Reguler</span>'}</td>
-      <td class="tr num sc-sqty">${s.total_qty.toLocaleString('id-ID')}</td>
+      <td class="tr num sc-sqty">${s.total_qty.toLocaleString('id-ID')}</td>${tahunStok().map(y=>{ const v=lakuTahunStok(s)[y]||0; return `<td class="tr num sc-sqty" style="${v?'':'color:#cbd5e1'}">${v.toLocaleString('id-ID')}</td>` }).join('')}
       <td class="tc sc-srek" title="${lamaKirim(s.sku)?'termasuk kebutuhan selama '+lamaKirim(s.sku)+' hari pengiriman':''}">${rekBadge(targetStok(s))}</td>
       <td class="tr num sc-stoko" style="color:#0369a1">${stToko>0?stToko:'—'}</td>
       <td class="tr num sc-sgdng" style="color:#7c3aed">${stGudang>0?stGudang:'—'}</td>
@@ -1945,7 +1950,19 @@ function labelRataBulan(){
   const cb=document.querySelector('input[data-col="savg3"]'); if(cb&&cb.parentElement) cb.parentElement.lastChild.textContent=' Avg '+RATA_BULAN+'Bln Terakhir';
 }
 document.addEventListener('DOMContentLoaded',labelRataBulan);
+// Laku per tahun (qty) untuk Rekomendasi — dari penjualan bulanan SKU (Owner, Admin & Staff)
+function tahunStok(){ return [...new Set((BULAN||[]).map(b=>'20'+String(b).slice(-2)))].filter(y=>/^20\d\d$/.test(y)).sort(); }
+function lakuTahunStok(s){ if(s._lt) return s._lt; const o={}; (s.monthly||[]).forEach((q,i)=>{ const b=BULAN[i]; if(!b||!q) return; const y='20'+String(b).slice(-2); o[y]=(o[y]||0)+q }); return s._lt=o; }
+function aturKolomTahunStok(){
+  const th=document.querySelector('#stokTableWrap th.sc-sqty'); if(!th) return;
+  const tr=th.parentElement, thn=tahunStok();
+  if(tr.dataset.thn===thn.join()) return;
+  tr.querySelectorAll('.th-thn-stok').forEach(x=>x.remove());
+  thn.slice().reverse().forEach(y=>th.insertAdjacentHTML('afterend',`<th class="tr sc-sqty th-thn-stok" title="Qty terjual sepanjang ${y}">Laku ${y}</th>`));
+  tr.dataset.thn=thn.join();
+}
 function filterStok(){
+  aturKolomTahunStok();
   const q=document.getElementById('stokSearch').value.toLowerCase();
   const kat=document.getElementById('stokKatFilter').value;
   const trend=document.getElementById('stokTrendFilter').value;
@@ -2025,6 +2042,7 @@ function stokTableData(){
     ['strndp','Tren %',s=>+(+s.trend_pct||0).toFixed(1)],
     ['stipe','Tipe',s=>s.is_seasonal?'Musiman (puncak '+s.peak_month+')':'Reguler'],
     ['sqty','Total Qty Terjual',s=>s.total_qty],
+    ...tahunStok().map(y=>['sqty','Laku '+y,s=>lakuTahunStok(s)[y]||0]),
     ['srek','Rek. Stok',s=>targetStok(s)],
     ['stoko','Stok Toko',(s,h)=>h.stToko],
     ['sgdng','Stok Gudang',(s,h)=>h.stGudang],
@@ -2382,6 +2400,7 @@ function applyRole(role) {
 </script>
 <script src="js/foto-produk.js?v=20261127a"></script>
 <script src="js/laku-gabungan.js?v=20261208a"></script>
+<script src="js/upload-antrian.js?v=20261210a"></script>
 <script>
 // Judul kolom tabel ikut melayang di bawah bar Periode saat halaman digulir (tabel tanpa area gulir sendiri, mis. Top/Semua Produk)
 (function(){
