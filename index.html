@@ -347,7 +347,7 @@
         <option value="toko">Hanya Toko</option>
         <option value="gudang">Hanya Gudang</option>
       </select>
-      <button onclick="downloadInvXLSX()" style="padding:7px 14px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
+      <button class="uang" onclick="downloadInvXLSX()" style="padding:7px 14px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
     </div>
     <div id="invCount" style="font-size:.8rem;color:#64748b;margin-bottom:8px"></div>
     <div id="invEmpty" style="text-align:center;padding:40px;color:#94a3b8;display:none">
@@ -364,13 +364,13 @@
         <th style="position:sticky;left:288px;z-index:3;background:#034543;min-width:100px;border-right:2px solid #0a7874">Varian</th>
         <th>Kategori</th>
         <th class="tr" style="background:#e0f2fe;color:#0369a1">Qty Toko</th>
-        <th class="tr" style="background:#e0f2fe;color:#0369a1;min-width:110px">Modal Toko</th>
+        <th class="tr uang" style="background:#e0f2fe;color:#0369a1;min-width:110px">Modal Toko</th>
         <th class="tr" style="background:#f3e8ff;color:#7c3aed">Qty Gudang</th>
-        <th class="tr" style="background:#f3e8ff;color:#7c3aed;min-width:110px">Modal Gudang</th>
+        <th class="tr uang" style="background:#f3e8ff;color:#7c3aed;min-width:110px">Modal Gudang</th>
         <th class="tr" style="background:#f0fdf4;color:#166534;font-weight:700">Total Stok</th>
-        <th class="tr" style="background:#fef9c3;color:#854d0e;min-width:110px">Total Modal</th>
-        <th class="tr" style="background:#dcfce7;color:#166534;min-width:110px">Total Nilai Jual</th>
-        <th class="tr" style="background:#eff6ff;color:#1d4ed8;min-width:110px">Pot. Untung</th>
+        <th class="tr uang" style="background:#fef9c3;color:#854d0e;min-width:110px">Total Modal</th>
+        <th class="tr uang" style="background:#dcfce7;color:#166534;min-width:110px">Total Nilai Jual</th>
+        <th class="tr uang" style="background:#eff6ff;color:#1d4ed8;min-width:110px">Pot. Untung</th>
         <th class="tc" style="min-width:80px">Exclude</th>
       </tr></thead>
       <tbody id="tbInv"></tbody>
@@ -391,7 +391,7 @@
             <div id="inv_qty_total" style="font-family:'Plus Jakarta Sans',sans-serif;font-variant-numeric:tabular-nums;font-weight:800;font-size:1rem;color:#166534">—</div>
           </div>
         </div>
-        <div style="display:flex;gap:24px;flex-wrap:wrap">
+        <div class="uang" style="display:flex;gap:24px;flex-wrap:wrap">
           <div style="text-align:right">
             <div style="font-size:.72rem;color:#854d0e;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">Total Modal</div>
             <div id="inv_modal_total" style="font-family:'Plus Jakarta Sans',sans-serif;font-variant-numeric:tabular-nums;font-weight:800;font-size:1rem;color:#854d0e">—</div>
@@ -414,10 +414,10 @@
           <th>Kategori</th>
           <th class="tr">Jumlah SKU</th>
           <th class="tr">Total Stok</th>
-          <th class="tr" style="background:#fef9c3;color:#854d0e">Total Modal</th>
-          <th class="tr" style="background:#dcfce7;color:#166534">Total Nilai Jual</th>
-          <th class="tr" style="background:#eff6ff;color:#1d4ed8">Pot. Untung</th>
-          <th class="tr" style="background:#fef3c7;color:#92400e">% dari Total Modal</th>
+          <th class="tr uang" style="background:#fef9c3;color:#854d0e">Total Modal</th>
+          <th class="tr uang" style="background:#dcfce7;color:#166534">Total Nilai Jual</th>
+          <th class="tr uang" style="background:#eff6ff;color:#1d4ed8">Pot. Untung</th>
+          <th class="tr uang" style="background:#fef3c7;color:#92400e">% dari Total Modal</th>
         </tr></thead>
         <tbody id="tbInvKat"></tbody>
       </table></div>
@@ -451,8 +451,8 @@
         <span id="uploadStatus" style="font-size:.75rem;color:#64748b;font-weight:500"></span>
         <span id="stokTokoLabel" style="font-size:.75rem;color:#0369a1;font-weight:600;padding:4px 10px;background:#eff6ff;border-radius:8px"></span>
         <span id="stokGudangLabel" style="font-size:.75rem;color:#7c3aed;font-weight:600;padding:4px 10px;background:#f3e8ff;border-radius:8px"></span>
-        <button onclick="downloadStokCSV()" style="padding:6px 14px;background:#475569;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif">⬇ CSV</button>
-        <button onclick="downloadStokXLSX()" style="padding:6px 14px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif">⬇ Excel</button>
+        <button class="uang" onclick="downloadStokCSV()" style="padding:6px 14px;background:#475569;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif">⬇ CSV</button>
+        <button class="uang" onclick="downloadStokXLSX()" style="padding:6px 14px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif">⬇ Excel</button>
       </div>
       <div class="filter-row" style="margin:6px 0 0;gap:8px;position:relative">
         <input id="stokSearch" type="text" placeholder="Cari produk..." oninput="filterStok()" style="padding:7px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:.82rem;width:200px">
@@ -508,9 +508,9 @@
           <label><input type="checkbox" data-col="ssup" checked onchange="toggleStokCol('ssup',this.checked)"> Supplier</label>
           <div class="kp-group">Finansial</div>
           <label><input type="checkbox" data-col="sfinal" checked onchange="toggleStokCol('sfinal',this.checked)"> Final Order</label>
-          <label><input type="checkbox" data-col="smodal" checked onchange="toggleStokCol('smodal',this.checked)"> Est. Modal</label>
-          <label><input type="checkbox" data-col="sjual" checked onchange="toggleStokCol('sjual',this.checked)"> Est. Nilai Jual</label>
-          <label><input type="checkbox" data-col="suntung" checked onchange="toggleStokCol('suntung',this.checked)"> Est. Untung</label>
+          <label class="uang"><input type="checkbox" data-col="smodal" checked onchange="toggleStokCol('smodal',this.checked)"> Est. Modal</label>
+          <label class="uang"><input type="checkbox" data-col="sjual" checked onchange="toggleStokCol('sjual',this.checked)"> Est. Nilai Jual</label>
+          <label class="uang"><input type="checkbox" data-col="suntung" checked onchange="toggleStokCol('suntung',this.checked)"> Est. Untung</label>
         </div>
       </div>
     </div>
@@ -534,13 +534,13 @@
         <th class="sc-slast">Terakhir Terjual</th>
         <th class="sc-ssup" title="Diatur di Stok Manager → Supplier">Supplier</th>
         <th class="sc-sfinal" style="background:#dcfce7;color:#166534;min-width:90px">Final Order</th>
-        <th class="tr sc-smodal" style="background:#fef9c3;color:#854d0e;min-width:110px">Est. Modal</th>
-        <th class="tr sc-sjual" style="background:#dcfce7;color:#166534;min-width:110px">Est. Nilai Jual</th>
-        <th class="tr sc-suntung" style="background:#eff6ff;color:#1d4ed8;min-width:110px">Est. Untung</th>
+        <th class="tr sc-smodal uang" style="background:#fef9c3;color:#854d0e;min-width:110px">Est. Modal</th>
+        <th class="tr sc-sjual uang" style="background:#dcfce7;color:#166534;min-width:110px">Est. Nilai Jual</th>
+        <th class="tr sc-suntung uang" style="background:#eff6ff;color:#1d4ed8;min-width:110px">Est. Untung</th>
       </tr></thead>
       <tbody id="tbStok"></tbody>
     </table></div>
-    <div style="margin-top:12px;padding:14px 18px;background:#fef9c3;border-radius:10px;border:1px solid #fde68a">
+    <div class="uang" style="margin-top:12px;padding:14px 18px;background:#fef9c3;border-radius:10px;border:1px solid #fde68a">
       <div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:flex-end;align-items:center">
         <div style="text-align:right">
           <div style="font-size:.72rem;color:#92400e;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">Total Modal</div>
@@ -1365,13 +1365,13 @@ function renderInventori(items){
       <td style="position:sticky;left:288px;z-index:2;background:${rowBg};min-width:100px;border-right:2px solid #e2e8f0">${item.varian}</td>
       <td><span class="badge-blue" style="font-size:.68rem">${item.kategori.replace('PERLENGKAPAN ','')}</span></td>
       <td class="tr num" style="color:#0369a1">${item.qToko>0?item.qToko.toLocaleString('id-ID'):'—'}</td>
-      <td class="tr num" style="color:#0369a1">${item.modalToko>0?fmtRp(item.modalToko):(item.qToko>0?'HPP?':'—')}</td>
+      <td class="tr num uang" style="color:#0369a1">${item.modalToko>0?fmtRp(item.modalToko):(item.qToko>0?'HPP?':'—')}</td>
       <td class="tr num" style="color:#7c3aed">${item.qGudang>0?item.qGudang.toLocaleString('id-ID'):'—'}</td>
-      <td class="tr num" style="color:#7c3aed">${item.modalGudang>0?fmtRp(item.modalGudang):(item.qGudang>0?'HPP?':'—')}</td>
+      <td class="tr num uang" style="color:#7c3aed">${item.modalGudang>0?fmtRp(item.modalGudang):(item.qGudang>0?'HPP?':'—')}</td>
       <td class="tr num" style="font-weight:700">${item.qTotal.toLocaleString('id-ID')}</td>
-      <td class="tr num" style="color:#854d0e;font-weight:700">${item.modalTotal>0?fmtRp(item.modalTotal):'—'}</td>
-      <td class="tr num" style="color:#166534;font-weight:700">${item.jualTotal>0?fmtRp(item.jualTotal):'—'}</td>
-      <td class="tr num" style="color:#1d4ed8;font-weight:700">${item.untung>0?fmtRp(item.untung):'—'}</td>
+      <td class="tr num uang" style="color:#854d0e;font-weight:700">${item.modalTotal>0?fmtRp(item.modalTotal):'—'}</td>
+      <td class="tr num uang" style="color:#166534;font-weight:700">${item.jualTotal>0?fmtRp(item.jualTotal):'—'}</td>
+      <td class="tr num uang" style="color:#1d4ed8;font-weight:700">${item.untung>0?fmtRp(item.untung):'—'}</td>
       <td class="tc"><button onclick="toggleInvExclude('${item.sku}')"
         style="padding:2px 10px;border-radius:12px;font-size:.72rem;font-weight:700;cursor:pointer;border:none;
         background:${excl?'#fee2e2':'#f0fdf4'};color:${excl?'#dc2626':'#166534'}">${excl?'Excluded':'Sertakan'}</button></td>
@@ -1439,10 +1439,10 @@ function updateInventoriSummary(items){
       <td><span class="badge-blue" style="font-size:.72rem">${kat.replace('PERLENGKAPAN ','')}</span></td>
       <td class="tr num">${d.count}</td>
       <td class="tr num">${d.qty.toLocaleString('id-ID')}</td>
-      <td class="tr num" style="color:#854d0e;font-weight:600">${d.modal>0?fmtRp(d.modal):'—'}</td>
-      <td class="tr num" style="color:#166534;font-weight:600">${d.jual>0?fmtRp(d.jual):'—'}</td>
-      <td class="tr num" style="color:#1d4ed8;font-weight:600">${(d.jual-d.modal)>0?fmtRp(d.jual-d.modal):'—'}</td>
-      <td class="tr num" style="color:#92400e">${pct.toFixed(1)}%</td>
+      <td class="tr num uang" style="color:#854d0e;font-weight:600">${d.modal>0?fmtRp(d.modal):'—'}</td>
+      <td class="tr num uang" style="color:#166534;font-weight:600">${d.jual>0?fmtRp(d.jual):'—'}</td>
+      <td class="tr num uang" style="color:#1d4ed8;font-weight:600">${(d.jual-d.modal)>0?fmtRp(d.jual-d.modal):'—'}</td>
+      <td class="tr num uang" style="color:#92400e">${pct.toFixed(1)}%</td>
     </tr>`;
   }).join('');
 }
@@ -1934,9 +1934,9 @@ function renderStok(data){
         oninput="saveFinal('${s.sku}',this.value);updateBudgetRow(this,'${s.sku}',${hpp},${harga},${perlBeli})"
         style="width:76px;padding:4px 8px;border:1.5px solid #86efac;border-radius:6px;text-align:right;font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;font-weight:600;color:#166534;background:#f0fdf4;outline:none"
         placeholder="0"></td>
-      <td class="tr num sc-smodal" id="budget_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estBudget}" style="color:#854d0e;font-weight:700">${estBudget>0?fmtRp(estBudget):hpp===0?'<span style=\'color:#94a3b8;font-size:.72rem\'>HPP?</span>':'—'}</td>
-      <td class="tr num sc-sjual" id="jual_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estJual}" style="color:#166534;font-weight:700">${estJual>0?fmtRp(estJual):harga===0?'<span style=\'color:#94a3b8;font-size:.72rem\'>Harga?</span>':'—'}</td>
-      <td class="tr num sc-suntung" id="untung_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estJual-estBudget}" style="color:#1d4ed8;font-weight:700">${(estJual-estBudget)>0?fmtRp(estJual-estBudget):'—'}</td>
+      <td class="tr num sc-smodal uang" id="budget_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estBudget}" style="color:#854d0e;font-weight:700">${estBudget>0?fmtRp(estBudget):hpp===0?'<span style=\'color:#94a3b8;font-size:.72rem\'>HPP?</span>':'—'}</td>
+      <td class="tr num sc-sjual uang" id="jual_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estJual}" style="color:#166534;font-weight:700">${estJual>0?fmtRp(estJual):harga===0?'<span style=\'color:#94a3b8;font-size:.72rem\'>Harga?</span>':'—'}</td>
+      <td class="tr num sc-suntung uang" id="untung_${s.sku.replace(/[^a-zA-Z0-9]/g,'_')}" data-raw="${estJual-estBudget}" style="color:#1d4ed8;font-weight:700">${(estJual-estBudget)>0?fmtRp(estJual-estBudget):'—'}</td>
     </tr>`;
   };
   gambarBertahap(tb, document.getElementById('stokTableWrap'), data.length, rowFn, 30);
