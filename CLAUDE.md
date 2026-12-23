@@ -33,3 +33,6 @@ Di sandbox CDN Chart.js tidak termuat → skrip berhenti di bagian grafik; uji f
 - "Stok sendiri" outlet Keluarga ditetapkan Owner: `outlet.stokSendiri` (kata kunci nama/kategori) di form Outlet — barang cocok tidak diusulkan/dipesan ke HQ. Mitra = semua dari HQ.
 - Custom yang distok: `settings/custom_stok` {kata:['TOPI','DASI',…]} (Owner, kartu 🧢 di tab 🧵) → usulan siapkan per jenis (rata-rata 3 bln). Outlet upload Item Penjualan akunnya sendiri → `outlet_custom/{outlet}__{YYYY-MM}`; di tab 📦 bagian 🧢 pesan custom ke HQ (item sku `CUSTOM:<jenis>`, `custom:true`, HQ menyiapkan/produksi).
 - Tahap 4 (belum): tarik otomatis via API Olsera ke koleksi yang sama (`outlet_penjualan`, `outlet_stok`, `penjualan_custom`) — tunggu dokumentasi API Olsera.
+
+## 📋 Ringkasan Pesanan (Des 2026)
+- Tombol di toolbar Semua Produk (HQ, admin/operator): daftar SKU yang diisi di kolom 🛒 Pesan (`settings/final_order`), dipilah per supplier (`SUP_SKU`/`SUP_INFO` dari `modal_produk`) atau kategori; filter supplier/kategori/cari; ubah qty langsung; Excel; 💬 kirim ke supplier = link manual `api.whatsapp.com/send` (nomor `SUP_INFO[nama].wa`); 🗑️ kosongkan yang tampil; link "Buat PO" → Stok Manager `#belanja&kat=…&final=1`. Est. modal hanya admin.

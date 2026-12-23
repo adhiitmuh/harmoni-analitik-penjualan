@@ -252,6 +252,7 @@
         </select>
         <button class="uang" onclick="downloadTopXLSX()" title="Unduh tabel ini sesuai filter, urutan & periode yang dipilih" style="padding:6px 12px;background:#166534;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel</button>
         <button class="uang" onclick="downloadTopXLSX(true)" title="Satu file, satu sheet per kategori (urutan & periode sama)" style="padding:6px 12px;background:#fff;color:#166534;border:1.5px solid #166534;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer">⬇ Excel per kategori</button>
+        <button id="btnRingPesan" onclick="bukaRingkasanPesanan()" title="Barang yang sudah diisi di kolom 🛒 Pesan — dipilah per supplier / kategori" style="padding:6px 12px;background:#034543;color:#fff;border:none;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer">📋 Ringkasan Pesanan</button>
       </div>
     </div>
     <div class="table-wrap"><table>
@@ -1629,6 +1630,7 @@ function lihatBarangKategori(k){
   setTimeout(()=>document.getElementById('tbTop')?.closest('.card')?.scrollIntoView({behavior:'smooth'}),100);
 }
 function filterTopProduk(){
+  { const b=document.getElementById('btnRingPesan'); if(b){ const boleh=!_OUTLET&&['admin','operator'].includes(_peranAnalitik); b.style.display=boleh?'':'none'; if(boleh){ const n=daftarPesanan().length; b.textContent='📋 Ringkasan Pesanan'+(n?' ('+n+')':'') } } }
   renderTopProduk(FILTERED_IDX);
 }
 
@@ -1838,6 +1840,92 @@ function updateTotalBudget(){
   if(mEl) mEl.textContent=totalJual>0?margin.toFixed(1)+'%':'—';
 }
 
+// ── RINGKASAN PESANAN: barang yang diisi di kolom 🛒 Pesan, dipilah per supplier / kategori ──
+function daftarPesanan(){
+  const isi={};
+  if(FINAL_CLOUD) Object.entries(FINAL_CLOUD).forEach(([k,v])=>{ if(+v>0) isi[k]=+v });
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith('final_order_')){ const sku=k.slice(12); if(!(FINAL_CLOUD&&sku in FINAL_CLOUD)){ const v=+localStorage.getItem(k); if(v>0) isi[sku]=v } } } }catch(e){}
+  return Object.entries(isi).map(([sku,qty])=>{ const inf=skuInfo(sku), sup=supplierSku(sku);
+    return {sku,qty,produk:inf.produk||sku,varian:inf.varian||'',kategori:inf.kategori||'Lainnya',sup:sup||'',modal:+inf.hpp_unit||0,
+      stok:(STOK_TOKO[sku]||0)+(STOK_GUDANG[sku]||0)} });
+}
+function bukaRingkasanPesanan(){
+  if(_OUTLET||!['admin','operator'].includes(_peranAnalitik)) return alert('Ringkasan pesanan hanya untuk HQ (Owner/Admin/Operator).');
+  let bg=document.getElementById('rpBg'); if(bg) bg.remove();
+  bg=document.createElement('div'); bg.id='rpBg';
+  bg.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9998;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+  bg.innerHTML=`<style>@media(max-width:600px){#rpBg .rp-opt{display:none}#rpBg td,#rpBg th{padding-left:6px!important;padding-right:6px!important}#rpBg input[type=number]{width:64px!important}}</style><div style="background:#fff;border-radius:14px;width:100%;max-width:980px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div><div style="font-size:1.05rem;font-weight:800;color:#034543">📋 Ringkasan Pesanan</div><div id="rpInfo" style="font-size:.78rem;color:#475569"></div></div>
+      <button onclick="document.getElementById('rpBg').remove()" style="padding:6px 12px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font-weight:700;cursor:pointer">✕ Tutup</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
+      <select id="rpGrup" onchange="renderRingkasanPesanan()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px"><option value="sup">Pilah per supplier</option><option value="kat">Pilah per kategori</option></select>
+      <select id="rpSup" onchange="renderRingkasanPesanan()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px"></select>
+      <select id="rpKat" onchange="renderRingkasanPesanan()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px"></select>
+      <input id="rpCari" placeholder="Cari barang (mis. topi)…" oninput="renderRingkasanPesanan()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;min-width:180px;flex:1">
+    </div>
+    <div id="rpIsi"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+      <button onclick="excelRingkasanPesanan()" style="padding:8px 14px;background:#166534;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">⬇ Excel (yang tampil)</button>
+      <a id="rpBelanja" target="_blank" style="padding:8px 14px;background:#034543;color:#fff;border-radius:8px;font-weight:700;text-decoration:none">🛒 Buat PO di Stok Manager</a>
+      <button onclick="kosongkanRingkasanPesanan()" style="padding:8px 14px;background:#fff;color:#b91c1c;border:1.5px solid #fca5a5;border-radius:8px;font-weight:700;cursor:pointer;margin-left:auto">🗑️ Kosongkan pesanan yang tampil</button>
+    </div>
+  </div>`;
+  bg.addEventListener('click',e=>{ if(e.target===bg) bg.remove() });
+  document.body.appendChild(bg);
+  const L=daftarPesanan();
+  const sups=[...new Set(L.map(x=>x.sup).filter(Boolean))].sort(), kats=[...new Set(L.map(x=>x.kategori))].sort();
+  document.getElementById('rpSup').innerHTML='<option value="">Semua supplier</option>'+(L.some(x=>!x.sup)?'<option value="-">— Belum ada supplier</option>':'')+sups.map(n=>`<option value="${esc0(n)}">${esc0(n)}</option>`).join('');
+  document.getElementById('rpKat').innerHTML='<option value="">Semua kategori</option>'+kats.map(n=>`<option value="${esc0(n)}">${esc0(n.replace('PERLENGKAPAN ',''))}</option>`).join('');
+  renderRingkasanPesanan();
+}
+function pesananTampil(){
+  const sup=document.getElementById('rpSup')?.value||'', kat=document.getElementById('rpKat')?.value||'', q=(document.getElementById('rpCari')?.value||'').trim().toLowerCase();
+  return daftarPesanan().filter(x=>(!sup||(sup==='-'?!x.sup:x.sup===sup))&&(!kat||x.kategori===kat)&&(!q||(x.produk+' '+x.varian+' '+x.sku).toLowerCase().includes(q)));
+}
+function renderRingkasanPesanan(){
+  const el=document.getElementById('rpIsi'); if(!el) return;
+  const grup=document.getElementById('rpGrup').value, L=pesananTampil(), uang=_peranAnalitik==='admin';
+  const semua=daftarPesanan();
+  document.getElementById('rpInfo').textContent=`${semua.length} barang · ${semua.reduce((t,x)=>t+x.qty,0).toLocaleString('id-ID')} pcs sudah diisi`+(L.length!==semua.length?` · tampil ${L.length} barang`:'');
+  const kat=document.getElementById('rpKat').value; document.getElementById('rpBelanja').href='https://adhiitmuh.github.io/harmoni-stok-manager/#belanja'+(kat?'&kat='+encodeURIComponent(kat):'')+'&final=1';
+  if(!L.length){ el.innerHTML='<div style="padding:18px;text-align:center;color:#64748b;background:#f8fafc;border-radius:10px">'+(semua.length?'Tidak ada pesanan yang cocok dengan filter.':'Belum ada barang yang diisi di kolom 🛒 Pesan.')+'</div>'; return }
+  const kelompok={}; L.forEach(x=>{ const k=grup==='sup'?(x.sup||'— Belum ada supplier'):x.kategori; (kelompok[k]=kelompok[k]||[]).push(x) });
+  const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+  el.innerHTML=Object.entries(kelompok).sort((a,b)=>a[0].startsWith('—')-b[0].startsWith('—')||a[0].localeCompare(b[0])).map(([nama,arr])=>{
+    arr.sort((a,b)=>a.produk.localeCompare(b.produk)||a.varian.localeCompare(b.varian,undefined,{numeric:true}));
+    const pcs=arr.reduce((t,x)=>t+x.qty,0), mdl=arr.reduce((t,x)=>t+x.qty*x.modal,0);
+    const info=grup==='sup'&&SUP_INFO[nama]?SUP_INFO[nama]:null, wa=info&&info.wa?String(info.wa).replace(/\D/g,'').replace(/^0/,'62'):'';
+    const teks='Halo, saya mau pesan:\n'+arr.map(x=>`- ${x.produk}${x.varian?' '+x.varian:''}: ${x.qty} pcs`).join('\n')+'\n\nTerima kasih.';
+    return `<div style="border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;padding:8px 12px">
+        <b style="color:#034543">${grup==='sup'?'🏪 ':'🏷️ '}${esc0(nama.replace('PERLENGKAPAN ',''))}</b>
+        <span style="font-size:.8rem;color:#334155">${arr.length} barang · <b>${pcs.toLocaleString('id-ID')} pcs</b>${uang&&mdl?` · est. modal <b>${rp(mdl)}</b>`:''}
+          ${wa?` <a href="https://api.whatsapp.com/send?phone=${wa}&text=${encodeURIComponent(teks)}" target="_blank" style="margin-left:6px;padding:4px 10px;background:#15803d;color:#fff;border-radius:999px;text-decoration:none;font-weight:700">💬 Kirim ke supplier</a>`:''}</span>
+      </div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.82rem">
+        <tr style="background:#f8fafc;color:#475569"><th style="text-align:left;padding:6px 10px">Barang</th><th style="text-align:left;padding:6px">Varian</th><th class="rp-opt" style="text-align:left;padding:6px">${grup==='sup'?'Kategori':'Supplier'}</th><th style="text-align:right;padding:6px">Stok</th><th style="text-align:right;padding:6px 10px">Pesan</th>${uang?'<th style="text-align:right;padding:6px 10px">Est. modal</th>':''}</tr>
+        ${arr.map(x=>`<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 10px;font-weight:600">${esc0(x.produk)}</td><td style="padding:6px">${esc0(x.varian)}</td><td class="rp-opt" style="padding:6px;color:#64748b">${esc0(grup==='sup'?x.kategori.replace('PERLENGKAPAN ',''):(x.sup||'—'))}</td><td style="padding:6px;text-align:right;color:${x.stok>0?'#334155':'#b91c1c'}">${x.stok}</td>
+          <td style="padding:4px 10px;text-align:right"><input type="number" min="0" inputmode="numeric" value="${x.qty}" data-sku="${esc0(x.sku)}" onchange="saveFinal(this.dataset.sku,this.value);setTimeout(renderRingkasanPesanan,50)" style="width:80px;text-align:right;padding:4px 6px;border:1px solid #86efac;background:#dcfce7;border-radius:6px;font-weight:700"></td>
+          ${uang?`<td style="padding:6px 10px;text-align:right">${x.modal?rp(x.qty*x.modal):'—'}</td>`:''}</tr>`).join('')}
+      </table></div></div>`;
+  }).join('')+`<div style="text-align:right;font-weight:800;color:#034543;padding:4px 2px">Total tampil: ${L.reduce((t,x)=>t+x.qty,0).toLocaleString('id-ID')} pcs${uang?' · est. modal '+rp(L.reduce((t,x)=>t+x.qty*x.modal,0)):''}</div>`
+    +(L.some(x=>!x.sup)?'<div style="font-size:.75rem;color:#64748b;margin-top:4px">Supplier per barang diatur di Stok Manager → Update Stok / Supplier.</div>':'');
+}
+function excelRingkasanPesanan(){
+  const L=pesananTampil(); if(!L.length) return alert('Tidak ada pesanan untuk diunduh.');
+  const uang=_peranAnalitik==='admin';
+  const rows=L.sort((a,b)=>(a.sup||'~').localeCompare(b.sup||'~')||a.produk.localeCompare(b.produk)).map(x=>({Supplier:x.sup||'(belum ada)',Kategori:x.kategori,SKU:x.sku,Barang:x.produk,Varian:x.varian,Stok:x.stok,Pesan:x.qty,...(uang?{'Modal/pcs':x.modal,'Est. modal':x.qty*x.modal}:{})}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Pesanan');
+  XLSX.writeFile(wb,'Ringkasan_Pesanan_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+function kosongkanRingkasanPesanan(){
+  const L=pesananTampil(); if(!L.length) return;
+  if(!confirm(`Kosongkan ${L.length} pesanan yang tampil (${L.reduce((t,x)=>t+x.qty,0)} pcs)?\nPakai ini setelah barangnya sudah dipesan ke supplier.`)) return;
+  L.forEach(x=>saveFinal(x.sku,'')); setTimeout(()=>{ renderRingkasanPesanan(); if(typeof filterTopProduk==='function') try{ filterTopProduk() }catch(e){} },100);
+}
+
 function stokKey(sku){ return 'final_order_'+sku; }
 // Final Order disimpan di cloud (settings/final_order) supaya sama di semua perangkat; localStorage sebagai cadangan
 let FINAL_CLOUD=null, _finalAntre={}, _finalT=null;
@@ -1854,6 +1942,7 @@ function saveFinal(sku,val){
   if(FINAL_CLOUD) FINAL_CLOUD[sku]=val;
   _finalAntre[sku]=val; clearTimeout(_finalT); _finalT=setTimeout(kirimFinalCloud,800);
   tandaFinal('proses','⏳ Menyimpan Final Order…');
+  { const b=document.getElementById('btnRingPesan'); if(b&&b.style.display!=='none'){ const n=daftarPesanan().length; b.textContent='📋 Ringkasan Pesanan'+(n?' ('+n+')':'') } }
 }
 window.addEventListener('beforeunload',e=>{ if(Object.keys(_finalAntre||{}).length){ e.preventDefault(); e.returnValue=''; } });
 function getFinal(sku){ if(FINAL_CLOUD&&sku in FINAL_CLOUD) return FINAL_CLOUD[sku]||''; try{ return localStorage.getItem(stokKey(sku))||''; }catch(e){ return ''; } }
