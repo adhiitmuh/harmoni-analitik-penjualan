@@ -80,6 +80,13 @@
   .filter-row select,.filter-row input{padding:6px 11px;border:1px solid rgba(3,69,67,.2);border-radius:7px;font-size:.8rem;background:white;color:var(--black);cursor:pointer;font-family:'Inter',sans-serif;outline:none}
   .filter-row select:focus{border-color:var(--g)}
   .yoy-tabel td,.yoy-tabel th{white-space:nowrap}
+  /* Angka & uang tidak terpecah baris; kolom nama barang cukup lebar (tabel bisa digeser ke samping) */
+  td.tr,th.tr,td.num,td.tc{white-space:nowrap}
+  th{white-space:nowrap}
+  #tbTop td:nth-child(3){min-width:210px;line-height:1.35}
+  #tbTop td:nth-child(4){min-width:80px}
+  /* KPI di HP: 2 kolom supaya tidak perlu banyak menggulir */
+  @media(max-width:600px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi-card{padding:14px}.kpi-value{font-size:1.15rem;line-height:1.15;word-break:break-word}.kpi-icon{font-size:1.1rem;margin-bottom:4px}}
   .bRek{background:linear-gradient(135deg,var(--beige),var(--beige2));color:var(--g);padding:3px 10px;border-radius:6px;font-weight:800;font-size:.8rem;border:1px solid rgba(3,69,67,.15)}
   .gen-info{text-align:right;font-size:.7rem;color:#94a3b8;padding:6px 24px 16px}
   .sc-hide{display:none!important}

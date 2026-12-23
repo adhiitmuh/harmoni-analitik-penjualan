@@ -36,3 +36,7 @@ Di sandbox CDN Chart.js tidak termuat → skrip berhenti di bagian grafik; uji f
 
 ## 📋 Ringkasan Pesanan (Des 2026)
 - Tombol di toolbar Semua Produk (HQ, admin/operator): daftar SKU yang diisi di kolom 🛒 Pesan (`settings/final_order`), dipilah per supplier (`SUP_SKU`/`SUP_INFO` dari `modal_produk`) atau kategori; filter supplier/kategori/cari; ubah qty langsung; Excel; 💬 kirim ke supplier = link manual `api.whatsapp.com/send` (nomor `SUP_INFO[nama].wa`); 🗑️ kosongkan yang tampil; link "Buat PO" → Stok Manager `#belanja&kat=…&final=1`. Est. modal hanya admin.
+
+## Tampilan & uji UI
+- Angka/uang di tabel tidak boleh terpecah baris (`td.tr, td.num, td.tc, th` nowrap); kolom Produk tabel Top/Semua Produk min 210px; KPI Dashboard 2 kolom di HP (≤600px). Tabel dengan kolom sticky (`#tbInv`, `#tbStok`) jangan diubah lebar kolomnya tanpa menyesuaikan `left:`.
+- Uji Playwright: muat lewat origin palsu `http://an.test/`, data penjualan contoh di `localStorage.olsera_rawrows` (format baris Olsera: bulan `Jan-26`/`Agt-26`, divisi, kategori, produk, varian, sku, qty, omzet, hpp, profit), stub compat Firebase (users/{uid} role owner) + stub Chart/XLSX. Sapu 11 tab: kontras < 3 & elemen melebihi lebar layar (390/1280 px).
