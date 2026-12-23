@@ -1900,7 +1900,7 @@ function renderRingkasanPesanan(){
     const teks='Halo, saya mau pesan:\n'+arr.map(x=>`- ${x.produk}${x.varian?' '+x.varian:''}: ${x.qty} pcs`).join('\n')+'\n\nTerima kasih.';
     return `<div style="border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;overflow:hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;padding:8px 12px">
-        <b style="color:#034543">${grup==='sup'?'🏪 ':'🏷️ '}${esc0(nama.replace('PERLENGKAPAN ',''))}</b>
+        <b style="color:#034543">${grup==='sup'?'🏪 ':'🏷️ '}${esc0(nama.replace('PERLENGKAPAN ',''))}${info&&info.asal?` <span style="font-weight:500;color:#475569;font-size:.78rem">📍 ${esc0(info.asal)}</span>`:''}</b>
         <span style="font-size:.8rem;color:#334155">${arr.length} barang · <b>${pcs.toLocaleString('id-ID')} pcs</b>${uang&&mdl?` · est. modal <b>${rp(mdl)}</b>`:''}
           ${wa?` <a href="https://api.whatsapp.com/send?phone=${wa}&text=${encodeURIComponent(teks)}" target="_blank" style="margin-left:6px;padding:4px 10px;background:#15803d;color:#fff;border-radius:999px;text-decoration:none;font-weight:700">💬 Kirim ke supplier</a>`:''}</span>
       </div>
