@@ -30,7 +30,9 @@
   const mitra = () => S?.outlet?.jenis === 'mitra'
   // Barang "stok sendiri" ditetapkan Owner per outlet (kata kunci nama/kategori) — tidak dipesan ke HQ
   const kataSendiri = () => mitra() ? [] : (S?.outlet?.stokSendiri || [])
-  const isSendiri = (nama, kat = '') => { const t = (nama + ' ' + kat).toUpperCase(); return kataSendiri().find(k => t.includes(k)) || '' }
+  // Toko mandiri (mis. Harmonis Sentral): semua barang stok sendiri, tidak pernah dipesan ke HQ
+  const mandiri = () => S?.outlet?.jenis === 'mandiri' || String(_OUTLET || '').startsWith('mandiri-')
+  const isSendiri = (nama, kat = '') => { if (mandiri()) return 'toko mandiri'; const t = (nama + ' ' + kat).toUpperCase(); return kataSendiri().find(k => t.includes(k)) || '' }
   const namaSku = k => { const i = S.info[k] || S.nama[k]; return i ? [i[0], i[1]].filter(x => x && x !== '-').join(' · ') : k }
   const sedangDipesan = () => { const m = {}; S.pesanan.filter(p => p.status === 'diajukan' || p.status === 'dikirim').forEach(p => (p.items || []).forEach(it => { m[it.sku] = (m[it.sku] || 0) + (+(p.status === 'dikirim' ? it.kirim ?? it.qty : it.qty) || 0) })); return m }
 
@@ -157,6 +159,9 @@
       <div style="margin-top:8px"><button class="pbtn active" onclick="osKirimCustom()">📨 Pesan custom ini ke HQ</button></div></div>
     <div class="card"><div class="card-title">📋 Riwayat pesanan ke HQ</div><div id="osPesanan"></div></div>`
     main.appendChild(tab)
+    // Toko mandiri: tidak memesan ke HQ — sembunyikan bagian pesan (rules juga menolak pesanan outlet mandiri)
+    if (String(_OUTLET || '').startsWith('mandiri-')) { [...tab.querySelectorAll('.card')].slice(1).forEach(c => c.style.display = 'none')
+      tab.querySelector('.card').insertAdjacentHTML('beforeend', '<p style="font-size:.74rem;color:#92400e;margin-top:8px">🔒 Toko mandiri — barang disiapkan dari penjahit sendiri, tidak memesan ke HQ.</p>') }
     const asli = window.showTab
     window.showTab = function (id, b) { asli(id, b); if (id === 'ostok') (S ? Promise.resolve() : muat()).then(() => { render(); renderCustom().catch(e => console.warn(e)) }).catch(e => { document.getElementById('osInfo').textContent = '⚠️ ' + e.message }) }
   }

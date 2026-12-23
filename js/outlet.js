@@ -11,7 +11,10 @@
   const BLN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 }
   const urutBln = l => { const m = String(l).match(/^([A-Za-z]+)[-\s]?(\d{2,4})$/); if (!m) return 0; const y = +m[2] < 100 ? 2000 + +m[2] : +m[2]; return y * 100 + (BLN[m[1].slice(0, 3).toLowerCase()] || 0) }
   const idOutlet = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  const JENIS = { keluarga: 'Keluarga (boleh produksi & belanja sendiri)', mitra: 'Mitra (semua barang dari HQ)' }
+  const JENIS = { keluarga: 'Keluarga (boleh produksi & belanja sendiri)', mitra: 'Mitra (semua barang dari HQ)', mandiri: 'Toko mandiri (penjahit sendiri, tidak pesan ke HQ, data hanya Owner)' }
+  // Outlet mandiri (id 'mandiri-…', mis. Harmonis Sentral): datanya hanya Owner + staf outlet itu (dikunci di rules)
+  const isMandiri = o => o && (o.jenis === 'mandiri' || String(o.id || '').startsWith('mandiri-'))
+  const JENIS_LABEL = o => isMandiri(o) ? 'Mandiri' : o?.jenis === 'mitra' ? 'Mitra' : 'Keluarga'
   let OUTLETS = []   // [{id, nama, jenis, tipe, aktif}]
   const adminHQ = () => _peranAnalitik === 'admin' && !_outletSaya && !_OUTLET
 
@@ -25,7 +28,9 @@
   }
 
   async function muatOutlet() {
-    try { const s = await _app.firestore().collection('outlet').get(); OUTLETS = []; s.forEach(d => OUTLETS.push({ id: d.id, ...d.data() })); OUTLETS.sort((a, c) => String(a.nama).localeCompare(String(c.nama))) }
+    try { const s = await _app.firestore().collection('outlet').get(); OUTLETS = []; s.forEach(d => OUTLETS.push({ id: d.id, ...d.data() })); OUTLETS.sort((a, c) => String(a.nama).localeCompare(String(c.nama)))
+      // Selain Owner: outlet mandiri tidak tampil (kecuali staf outlet itu sendiri)
+      if (!window._isOwnerAn) OUTLETS = OUTLETS.filter(o => !isMandiri(o) || o.id === _outletSaya) }
     catch (e) { console.warn('outlet', e); OUTLETS = [] }
     return OUTLETS
   }
@@ -69,7 +74,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px">
           <label style="font-size:.72rem;color:#475569">Nama outlet *<input id="olNama" placeholder="cth: Cabang Sudiang" style="width:100%"></label>
           <label style="font-size:.72rem;color:#475569">Tipe<select id="olTipe" style="width:100%"><option value="cabang">Cabang</option><option value="titik">Titik</option></select></label>
-          <label style="font-size:.72rem;color:#475569">Jenis<select id="olJenis" style="width:100%"><option value="keluarga">${JENIS.keluarga}</option><option value="mitra">${JENIS.mitra}</option></select></label>
+          <label style="font-size:.72rem;color:#475569">Jenis<select id="olJenis" style="width:100%"><option value="keluarga">${JENIS.keluarga}</option><option value="mitra">${JENIS.mitra}</option><option value="mandiri">${JENIS.mandiri}</option></select></label>
           <label style="font-size:.72rem;color:#475569">Pemilik / PJ<input id="olPemilik" placeholder="opsional" style="width:100%"></label>
         </div>
         <label id="olSendiriWrap" style="font-size:.72rem;color:#475569;display:block;margin-top:8px">Barang yang <b>distok sendiri</b> (tidak dipesan ke HQ) — kata kunci nama/kategori, pisah koma<input id="olSendiri" placeholder="cth: TOPI, DASI" style="width:100%"></label>
@@ -86,7 +91,14 @@
   async function muatRingkas(paksa) {
     if (RINGKAS && !paksa) return RINGKAS
     RINGKAS = {}
-    try { (await _app.firestore().collection('outlet_ringkas').get()).forEach(d => { RINGKAS[d.id] = d.data().b || {} }) } catch (e) { console.warn('outlet_ringkas', e) }
+    try {
+      if (window._isOwnerAn) (await _app.firestore().collection('outlet_ringkas').get()).forEach(d => { RINGKAS[d.id] = d.data().b || {} })
+      else {   // Admin HQ: baca per outlet yang boleh dilihat (outlet mandiri terkunci untuk Owner)
+        const ids = ['hq', ...OUTLETS.filter(o => !isMandiri(o)).map(o => o.id)]
+        const snap = await Promise.all(ids.map(id => _app.firestore().collection('outlet_ringkas').doc(id).get().catch(() => null)))
+        snap.forEach((d, i) => { if (d && d.exists) RINGKAS[ids[i]] = d.data().b || {} })
+      }
+    } catch (e) { console.warn('outlet_ringkas', e) }
     return RINGKAS
   }
   window.olRender = async () => {
@@ -104,7 +116,7 @@
     document.getElementById('olTabel').innerHTML = `<tr><th>Outlet</th><th>Jenis</th>${enam.map(m => `<th class="r">${esc(m)}</th>`).join('')}<th class="r">Total ${bln.length} bln</th><th class="r">Porsi</th><th class="r">Profit</th><th class="r">Margin</th></tr>`
       + baris.slice(0, 300).map(x => { const b = RINGKAS[x.id] || {}
         return `<tr><td><a href="?${x.id === 'hq' ? '' : 'outlet=' + encodeURIComponent(x.id)}" style="color:var(--g);font-weight:700">${x.id === 'hq' ? '🏢' : '🏬'} ${esc(x.nama)}</a>${x.ada < bln.length ? `<div style="font-size:.66rem;color:#b45309">data ${x.ada}/${bln.length} bulan</div>` : ''}</td>
-        <td style="font-size:.72rem">${x.id === 'hq' ? 'Pusat' : esc((x.o?.tipe === 'titik' ? 'Titik' : 'Cabang') + ' · ' + (x.o?.jenis === 'mitra' ? 'Mitra' : 'Keluarga'))}</td>
+        <td style="font-size:.72rem">${x.id === 'hq' ? 'Pusat' : isMandiri(x.o) ? '🔒 Toko mandiri' : esc((x.o?.tipe === 'titik' ? 'Titik' : 'Cabang') + ' · ' + JENIS_LABEL(x.o))}</td>
         ${enam.map(m => `<td class="r">${b[m] ? rpJt(b[m].omzet) : '<span style="color:#cbd5e1">—</span>'}</td>`).join('')}
         <td class="r" style="font-weight:700">${rpJt(x.omzet)}</td><td class="r">${tot ? (100 * x.omzet / tot).toFixed(1) + '%' : '—'}</td><td class="r">${rpJt(x.profit)}</td><td class="r">${x.omzet ? (100 * x.profit / x.omzet).toFixed(1) + '%' : '—'}</td></tr>` }).join('')
       + (baris.length > 300 ? `<tr><td colspan="${enam.length + 6}" style="color:#64748b">… ${baris.length - 300} outlet lain — pakai pencarian</td></tr>` : '')
@@ -120,13 +132,16 @@
   window.olBatal = () => { ['olId', 'olNama', 'olPemilik', 'olSendiri'].forEach(i => document.getElementById(i).value = ''); document.getElementById('olAktif').checked = true; document.getElementById('olForm').open = false }
   window.olSimpan = async () => {
     const nama = document.getElementById('olNama').value.trim(); if (!nama) return alert('Nama outlet wajib diisi')
-    const id = document.getElementById('olId').value || idOutlet(nama)
+    const jenis = document.getElementById('olJenis').value, idLama = document.getElementById('olId').value
+    const id = idLama || (jenis === 'mandiri' ? 'mandiri-' : '') + idOutlet(nama)
     if (!id || id === 'hq') return alert('Nama outlet tidak valid')
+    // Kunci data ditentukan dari id outlet → jenis mandiri tidak bisa diubah setelah outlet dibuat
+    if (idLama && (jenis === 'mandiri') !== idLama.startsWith('mandiri-')) return alert('Jenis "Toko mandiri" tidak bisa diubah setelah outlet dibuat (kunci datanya mengikuti id outlet). Buat outlet baru bila perlu.')
     if (!document.getElementById('olId').value && OUTLETS.some(o => o.id === id)) return alert('Outlet dengan nama ini sudah ada')
     try {
       await _app.firestore().collection('outlet').doc(id).set({ nama, tipe: document.getElementById('olTipe').value, jenis: document.getElementById('olJenis').value,
         pemilik: document.getElementById('olPemilik').value.trim(),
-        stokSendiri: document.getElementById('olJenis').value === 'mitra' ? [] : document.getElementById('olSendiri').value.split(',').map(t => t.trim().toUpperCase()).filter(Boolean), aktif: document.getElementById('olAktif').checked, updated_at: firebase.firestore.FieldValue.serverTimestamp(), updated_by: _currentUserName || '' }, { merge: true })
+        stokSendiri: jenis !== 'keluarga' ? [] : document.getElementById('olSendiri').value.split(',').map(t => t.trim().toUpperCase()).filter(Boolean), aktif: document.getElementById('olAktif').checked, updated_at: firebase.firestore.FieldValue.serverTimestamp(), updated_by: _currentUserName || '' }, { merge: true })
       olBatal(); await muatOutlet(); const s = document.getElementById('pilihOutlet'); if (s) s.remove(); pasangPilihLokasi(); olRender()
     } catch (e) { alert('Gagal menyimpan outlet: ' + (e.code === 'permission-denied' ? 'hanya Owner yang bisa mengelola outlet' : e.message)) }
   }
