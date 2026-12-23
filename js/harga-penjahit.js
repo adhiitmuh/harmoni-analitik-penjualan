@@ -21,7 +21,9 @@
   function petakan(rows) {   // nama dasar → produk penjahit
     const varian = {}; rows.forEach(r => { const k = kunci(r.produk); (varian[k] = varian[k] || new Set()).add(String(r.varian || '')) })
     const m = {}; Object.entries(varian).forEach(([k, vs]) => { const c = PJ.cocok[k]; if (c && c.status === 'bukan') return m[k] = { status: 'bukan' }
-      const produk = c?.produk || tebak(k, [...vs]); m[k] = produk ? { produk, status: c ? 'cocok' : 'otomatis' } : { status: SERAGAM.test(k) && SEKOLAH.test(k) ? 'belum' : 'lain' } })
+      // Harga penjahit hanya untuk yang sudah disetujui; tebakan = saran (sebagian seragam dibeli dari toko lain)
+      if (c && c.status === 'cocok' && c.produk) return m[k] = { produk: c.produk, status: 'cocok' }
+      const saran = tebak(k, [...vs]); m[k] = saran ? { saran, status: 'belum' } : { status: SERAGAM.test(k) && SEKOLAH.test(k) ? 'belum' : 'lain' } })
     return m
   }
   function terapkan(rows) {
@@ -45,13 +47,13 @@
     if (!box) { const tab = document.getElementById('tab-dashboard'); if (!tab) return; box = document.createElement('div'); box.id = 'pjKartu'; box.className = 'card card-full'; tab.insertBefore(box, tab.firstChild) }
     if (!PJ) { box.innerHTML = '<div style="font-size:.8rem;color:#92400e">🧵 Harga penjahit Harmonis Sentral belum terbit — buka Sistem Penjahit (Admin/Owner) sekali.</div>'; return }
     if (!STAT) { box.innerHTML = ''; return }
-    const belum = Object.entries(STAT.peta).filter(([, v]) => v.status === 'belum').map(([k]) => k).sort(), oto = Object.entries(STAT.peta).filter(([, v]) => v.status === 'otomatis')
+    const belum = Object.entries(STAT.peta).filter(([, v]) => v.status === 'belum').map(([k]) => k).sort(), oto = []
     const admin = _peranAnalitik === 'admin', opsi = Object.keys(PJ.h).sort()
     box.innerHTML = `<div class="card-title">🧵 Modal seragam dari Sistem Penjahit (Harmonis Sentral)</div>
       <div style="font-size:.8rem;color:#334155;line-height:1.6">${STAT.n.toLocaleString('id-ID')} baris penjualan memakai harga penjahit toko Harmonis Sentral (diperbarui ${esc(String(PJ.at).slice(0, 10).split('-').reverse().join('/'))}). Modal baris itu: Olsera ${rp(STAT.hppLama)} → penjahit <b>${rp(STAT.hppBaru)}</b>.
       ${oto.length ? `<br>${oto.length} nama barang dicocokkan otomatis: ${oto.slice(0, 6).map(([k, v]) => esc(k) + ' → ' + esc(v.produk)).join('; ')}${oto.length > 6 ? '; …' : ''}` : ''}</div>
-      ${belum.length ? `<details style="margin-top:8px"${admin ? ' open' : ''}><summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:#991b1b">${belum.length} seragam belum dicocokkan (modal masih dari Olsera)</summary>
-        <div style="overflow-x:auto;margin-top:6px"><table style="font-size:.78rem"><tr><th>Nama barang (Olsera)</th><th>Produk di Sistem Penjahit</th></tr>${belum.slice(0, 80).map(k => `<tr><td><b>${esc(k)}</b></td><td>${admin ? `<select data-k="${esc(k)}" onchange="pjPilih(this)" style="max-width:260px"><option value="">— pilih —</option>${opsi.map(o => `<option>${esc(o)}</option>`).join('')}<option value="__bukan">✕ Bukan barang penjahit</option></select>` : '—'}</td></tr>`).join('')}</table></div></details>` : ''}`
+      ${belum.length ? `<details style="margin-top:8px"${admin ? ' open' : ''}><summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:#991b1b">${belum.length} seragam belum disetujui (modal masih dari Olsera) — pilih produk penjahit, atau "Bukan dari penjahit" bila dibeli dari toko lain</summary>
+        <div style="overflow-x:auto;margin-top:6px"><table style="font-size:.78rem"><tr><th>Nama barang (Olsera)</th><th>Produk di Sistem Penjahit</th></tr>${belum.slice(0, 80).map(k => `<tr><td><b>${esc(k)}</b></td><td>${admin ? `<select data-k="${esc(k)}" onchange="pjPilih(this)" style="max-width:260px"><option value="">${STAT.peta[k].saran ? '— saran: ' + esc(STAT.peta[k].saran) + ' —' : '— pilih —'}</option>${opsi.map(o => `<option>${esc(o)}</option>`).join('')}<option value="__bukan">✕ Bukan dari penjahit (beli dari toko lain)</option></select>${STAT.peta[k].saran ? ` <button type="button" class="pbtn" style="padding:3px 10px" onclick="pjPilih({dataset:{k:'${esc(k).replace(/'/g, "\\'")}'},value:'${esc(STAT.peta[k].saran).replace(/'/g, "\\'")}'})">✓ Benar</button>` : ''}` : '—'}</td></tr>`).join('')}</table></div></details>` : ''}`
   }
   window.pjPilih = async sel => {
     const k = sel.dataset.k, v = sel.value; if (!v) return
